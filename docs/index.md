@@ -9,11 +9,11 @@ hero:
   actions:
     - theme: brand
       text: Built-in locators
-      link: /built-in
+      link: locators/built-in
     - theme: alt
       text: Narrowing & Scoping
-      link: /narrowing-and-scoping
+      link: locators/narrowing-and-scoping
     - theme: brand
       text: Page Object Model (POM) & Locator rules
-      link: /claude-codepom.md
+      link: locators/claude-codepom
 ---

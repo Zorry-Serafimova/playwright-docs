@@ -14,15 +14,31 @@ export default defineConfig({
     },
 
     nav: [
-      { text: "Home", link: "/" },
-      { text: "Locators", link: "/locators/built-in" },
-      { text: "Functions", link: "/functions/helpers" },
+      { text: "Home", links: "/" },
+      {
+        text: "Locators",
+        items: [
+          { text: "Built-in locators", link: "/locators/built-in" },
+          {
+            text: "Narrowing/Scoping",
+            link: "/locators/narrowing-and-scoping",
+          },
+        ],
+      },
+      { text: "POM rules", link: "locators/claude-codepom" },
     ],
 
     sidebar: [
       {
         text: "Locators",
-        items: [{ text: "Built-in Locators", link: "/locators/built-in" }],
+        items: [
+          { text: "Built-in locators", link: "/locators/built-in" },
+          {
+            text: "Narrowing & Scoping",
+            link: "/locators/narrowing-and-scoping",
+          },
+          { text: "POM rules", link: "/locators/claude-codepom" },
+        ],
       },
     ],
   },
