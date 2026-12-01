@@ -5,14 +5,12 @@ layout: home
 hero:
   name: "Playwright Cheatsheet JS"
   text: "Personal reference for Playwright"
-  tagline: My great project tagline
+  tagline:
   actions:
     - theme: brand
-      text: Markdown Examples
-      link: /markdown-examples
+      text: Locators
+      link: /locators
     - theme: alt
-      text: API Examples
-      link: /api-examples
 
 features:
   - title: Feature A
