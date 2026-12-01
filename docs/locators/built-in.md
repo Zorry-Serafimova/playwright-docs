@@ -42,7 +42,7 @@ Common built-in roles
 | <img alt = "..."> | img |
 | <nav>, <main>, <dialog> | navigation, main, dialog |
 
-- Where the name comes from: the visible text, aria-label, aria-labelledby, a <label> linked to the element or alt of images.
+- Where the name comes from: the visible text, aria-label, aria-labelledby, a `<label>` linked to the element or alt of images.
 - exact: true -> by default the name match is case-insensitive substring, "Save" will also match on "Save draft"
 - level -> the heading level
 - checked, pressed, expanded, selected, disabled -> match on state, e.g. getByRole('tab',{selected: true})
