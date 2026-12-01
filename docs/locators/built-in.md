@@ -27,29 +27,30 @@ page.getByRole("dialog", { name: "Invite user" });
 ```
 
 Common built-in roles
-| HTML | Locator |
-| :--- | :--- |
-| <button>, <input type="submit"> | button |
-| <a href> (needs href) | link |
-| <h1>–<h6> | heading (use level) |
-| <input type="text">, <textarea> | textbox |
-| <input type="search"> | search |
-| <input type="checkbox"> / radio | checkbox/radio |
-| <select> | combobox (or listbox if multiple) |
-| <option> | option |
-| <table>, <tr>, <td>, <th> | table, row, cell, columnheader |
-| <ul>/<ol>, <li> | list, listitem |
-| <img alt = "..."> | img |
-| <nav>, <main>, <dialog> | navigation, main, dialog |
 
-- Where the name comes from: the visible text, aria-label, aria-labelledby, a `<label>` linked to the element or alt of images.
-- exact: true -> by default the name match is case-insensitive substring, "Save" will also match on "Save draft"
-- level -> the heading level
-- checked, pressed, expanded, selected, disabled -> match on state, e.g. getByRole('tab',{selected: true})
+| HTML | Role |
+| :--- | :--- |
+| `<button>`, `<input type="submit">` | `button` |
+| `<a href>` (needs `href`) | `link` |
+| `<h1>`–`<h6>` | `heading` (use `level`) |
+| `<input type="text">`, `<textarea>` | `textbox` |
+| `<input type="search">` | `searchbox` |
+| `<input type="checkbox">` / `radio` | `checkbox` / `radio` |
+| `<select>` | `combobox` (or `listbox` if `multiple`) |
+| `<option>` | `option` |
+| `<table>`, `<tr>`, `<td>`, `<th>` | `table`, `row`, `cell`, `columnheader` |
+| `<ul>` / `<ol>`, `<li>` | `list`, `listitem` |
+| `<img alt="...">` | `img` |
+| `<nav>`, `<main>`, `<dialog>` | `navigation`, `main`, `dialog` |
+
+- Where the name comes from: the visible text, `aria-label`, `aria-labelledby`, a `<label>` linked to the element or `alt` of images.
+- `exact: true` -> by default the name match is case-insensitive substring, "Save" will also match on "Save draft"
+- `level` -> the heading level
+- `checked`, `pressed`, `expanded`, `selected`, `disabled` -> match on state, e.g. `getByRole('tab', { selected: true })`
 
 ## 2. getByLabel()
 
-Use for: inputs, selects and textareas that have a label. It reads more naturally than getByRole('textbox', { name }) in forms, and it's the clean way to reach password fields, which have no textbox role.
+Use for: inputs, selects and textareas that have a label. It reads more naturally than `getByRole('textbox', { name })` in forms, and it's the clean way to reach password fields, which have no textbox role.
 
 ```html
 <label for="email">Email address</label>
@@ -81,7 +82,7 @@ page.getByPlaceholder("Search products…");
 ## 4. getByText()
 
 Use for: messages, toasts, paragraphs, labels and empty states.
-Don't use for: buttons and links. Use getByRole for those, because it also checks that the element really is clickable.
+Don't use for: buttons and links. Use `getByRole` for those, because it also checks that the element really is clickable.
 
 ```html
 <p>Your changes have been saved.</p>
@@ -95,15 +96,15 @@ page.getByText("3 users invited");
 page.getByText(/Total: \$\d+\.\d{2}/); // regex for values that change
 ```
 
-- The match is a case-insensitive substring and ignores extra whitespace. Use { exact: true } for an exact match.
+- The match is a case-insensitive substring and ignores extra whitespace. Use `{ exact: true }` for an exact match.
 - It returns the smallest element containing the text.
 
 ## 5. getByAltText()
 
-Use for: images and image buttons with meaningful alt text. getByRole('img', { name: 'Acme logo' }) also works.
+Use for: images and image buttons with meaningful alt text. `getByRole('img', { name: 'Acme logo' })` also works.
 
 ```html
-<<img src="logo.png" alt="Acme logo" />
+<img src="logo.png" alt="Acme logo" />
 <input type="image" src="go.png" alt="Search" />
 ```
 
@@ -113,10 +114,11 @@ page.getByAltText("Acme logo");
 
 ## 6. getByTitle()
 
-Use for: icons and badges whose only description is a title tooltip.
+Use for: icons and badges whose only description is a `title` tooltip.
 
 ```html
-<span title="Issues count">25</span> <button title="Close"><svg>…</svg></button>
+<span title="Issues count">25</span>
+<button title="Close"><svg>…</svg></button>
 ```
 
 ```js
@@ -136,7 +138,7 @@ Use for: elements with no role, label or stable text, such as canvases, drag han
 page.getByTestId("revenue-chart");
 ```
 
-- It reads data-testid by default. To use a different attribute, set testIdAttribute under use in playwright.config.js.
+- It reads `data-testid` by default. To use a different attribute, set `testIdAttribute` under `use` in `playwright.config.js`.
 
 ## 8. locator() with CSS or XPath: avoid
 
@@ -147,10 +149,18 @@ Only use for: third-party widgets that give you nothing better. Keep these insid
 ```
 
 ```js
+page.locator(".card--active");      // breaks when styling changes
+page.locator("//div[3]/span[2]");   // breaks when the DOM structure changes
+```
+
+## Narrowing & scoping
+
+These aren't standalone locators. You chain them onto the locators above to pick one match out of many.
+
+```js
 page
   .getByRole("region", { name: "Billing" })
   .getByRole("button", { name: "Edit" });
 ```
 
-These aren't standalone locators. You can chain them to pick one match over many
 [Go to Narrowing & Scoping](./narrowing-and-scoping.md)
