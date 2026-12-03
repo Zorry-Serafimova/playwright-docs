@@ -14,7 +14,7 @@ export default defineConfig({
     },
 
     nav: [
-      { text: "Home", links: "/" },
+      { text: "Home", link: "/" },
       {
         text: "Locators",
         items: [
@@ -25,8 +25,8 @@ export default defineConfig({
           },
         ],
       },
-      { text: "POM rules", link: "locators/claude-codepom" },
-      { test: "Rookie Mistakes", link: "mistakes/mistakes_explained" },
+      { text: "POM rules", link: "/locators/claude-codepom" },
+      { text: "Rookie Mistakes", link: "/mistakes/mistakes_explained" },
     ],
 
     sidebar: [
@@ -39,7 +39,7 @@ export default defineConfig({
             link: "/locators/narrowing-and-scoping",
           },
           { text: "POM rules", link: "/locators/claude-codepom" },
-          { text: "Commong mistakes", link: "mistakes/mistakes_explained" },
+          { text: "Common mistakes", link: "/mistakes/mistakes_explained" },
         ],
       },
     ],
