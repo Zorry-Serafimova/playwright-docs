@@ -33,11 +33,9 @@ page
   .getByRole("button", { name: "Delete" });
 
 // Exact cell match with `has`:
-page
-  .getByRole("row")
-  .filter({
-    has: page.getByRole("cell", { name: "ada@example.com", exact: true }),
-  });
+page.getByRole("row").filter({
+  has: page.getByRole("cell", { name: "ada@example.com", exact: true }),
+});
 
 // Exclude rows: hasNotText / hasNot
 page.getByRole("listitem").filter({ hasNotText: "Archived" });

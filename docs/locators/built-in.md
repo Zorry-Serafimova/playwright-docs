@@ -28,20 +28,20 @@ page.getByRole("dialog", { name: "Invite user" });
 
 Common built-in roles
 
-| HTML | Role |
-| :--- | :--- |
-| `<button>`, `<input type="submit">` | `button` |
-| `<a href>` (needs `href`) | `link` |
-| `<h1>`–`<h6>` | `heading` (use `level`) |
-| `<input type="text">`, `<textarea>` | `textbox` |
-| `<input type="search">` | `searchbox` |
-| `<input type="checkbox">` / `radio` | `checkbox` / `radio` |
-| `<select>` | `combobox` (or `listbox` if `multiple`) |
-| `<option>` | `option` |
-| `<table>`, `<tr>`, `<td>`, `<th>` | `table`, `row`, `cell`, `columnheader` |
-| `<ul>` / `<ol>`, `<li>` | `list`, `listitem` |
-| `<img alt="...">` | `img` |
-| `<nav>`, `<main>`, `<dialog>` | `navigation`, `main`, `dialog` |
+| HTML                                | Role                                    |
+| :---------------------------------- | :-------------------------------------- |
+| `<button>`, `<input type="submit">` | `button`                                |
+| `<a href>` (needs `href`)           | `link`                                  |
+| `<h1>`–`<h6>`                       | `heading` (use `level`)                 |
+| `<input type="text">`, `<textarea>` | `textbox`                               |
+| `<input type="search">`             | `searchbox`                             |
+| `<input type="checkbox">` / `radio` | `checkbox` / `radio`                    |
+| `<select>`                          | `combobox` (or `listbox` if `multiple`) |
+| `<option>`                          | `option`                                |
+| `<table>`, `<tr>`, `<td>`, `<th>`   | `table`, `row`, `cell`, `columnheader`  |
+| `<ul>` / `<ol>`, `<li>`             | `list`, `listitem`                      |
+| `<img alt="...">`                   | `img`                                   |
+| `<nav>`, `<main>`, `<dialog>`       | `navigation`, `main`, `dialog`          |
 
 - Where the name comes from: the visible text, `aria-label`, `aria-labelledby`, a `<label>` linked to the element or `alt` of images.
 - `exact: true` -> by default the name match is case-insensitive substring, "Save" will also match on "Save draft"
@@ -117,8 +117,7 @@ page.getByAltText("Acme logo");
 Use for: icons and badges whose only description is a `title` tooltip.
 
 ```html
-<span title="Issues count">25</span>
-<button title="Close"><svg>…</svg></button>
+<span title="Issues count">25</span> <button title="Close"><svg>…</svg></button>
 ```
 
 ```js
@@ -149,18 +148,6 @@ Only use for: third-party widgets that give you nothing better. Keep these insid
 ```
 
 ```js
-page.locator(".card--active");      // breaks when styling changes
-page.locator("//div[3]/span[2]");   // breaks when the DOM structure changes
+page.locator(".card--active"); // breaks when styling changes
+page.locator("//div[3]/span[2]"); // breaks when the DOM structure changes
 ```
-
-## Narrowing & scoping
-
-These aren't standalone locators. You chain them onto the locators above to pick one match out of many.
-
-```js
-page
-  .getByRole("region", { name: "Billing" })
-  .getByRole("button", { name: "Edit" });
-```
-
-[Go to Narrowing & Scoping](./narrowing-and-scoping.md)
