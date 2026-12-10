@@ -12,6 +12,9 @@ hero:
     - theme: alt
       text: POM rules
       link: /locators/claude-codepom
+    - theme: alt
+      text: Console cheatsheet
+      link: /console/console-commands
 
 features:
   - icon: 🎯

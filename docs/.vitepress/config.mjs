@@ -25,24 +25,30 @@ export default defineConfig({
           },
         ],
       },
-      { text: "POM rules", link: "/locators/claude-codepom" },
+      { text: "POM rules", link: "/pom/claude-codepom" },
       { text: "Rookie Mistakes", link: "/mistakes/mistakes_explained" },
+      {
+        text: "Project notes",
+        link: "/toolshop_learning/toolshop-learning-modules",
+      },
+      { text: "Console commands", link: "/console/console-commands" },
     ],
 
-    sidebar: [
-      {
-        text: "Locators",
-        items: [
-          { text: "Built-in locators", link: "/locators/built-in" },
-          {
-            text: "Narrowing & Scoping",
-            link: "/locators/narrowing-and-scoping",
-          },
-          { text: "POM rules", link: "/locators/claude-codepom" },
-          { text: "Common mistakes", link: "/mistakes/mistakes_explained" },
-        ],
-      },
-    ],
+    sidebar: {
+      "/locators/": [
+        {
+          text: "Locators",
+          items: [
+            { text: "Built-in locators", link: "/locators/built-in" },
+            {
+              text: "Narrowing & Scoping",
+              link: "/locators/narrowing-and-scoping",
+            },
+          ],
+        },
+      ],
+    },
+
     outline: [2, 3],
   },
 });
