@@ -2,18 +2,18 @@
 
 What changed when moving from Sauce Demo to a bigger, shared, real-world-style practice site ([practicesoftwaretesting.com](https://practicesoftwaretesting.com)). Each module has the **key idea**, an **example** and **watch-outs**.
 
-| # | Module | You'll learn |
-|---|---|---|
-| 1 | [Project setup](#module-1--project-setup) | `jsconfig.json`, imports that work in VS Code **and** at run time |
-| 2 | [Test data you create](#module-2--test-data-you-create) | account objects, `newUser()` with overrides, unique emails |
-| 3 | [Testing on a shared public site](#module-3--testing-on-a-shared-public-site) | account locks, hourly resets, what to test with which user |
-| 4 | [Debugging toolkit](#module-4--debugging-toolkit) | step-through, slow motion, snapshots, the Network tab |
-| 5 | [Forms that react](#module-5--forms-that-react) | validation on blur, lookups that overwrite fields, waiting for them |
-| 6 | [Advanced locators](#module-6--advanced-locators) | regex test ids, generated IDs, `.and()`, `aria-label`, parent elements |
-| 7 | [Components](#module-7--components) | NavBar, Pagination, Filters, ProductGrid, ProductCard |
-| 8 | [Data-driven tests](#module-8--data-driven-tests) | one test per item, data that describes its own meaning |
-| 9 | [Assertions that last](#module-9--assertions-that-last) | avoiding brittle checks, choosing the right matcher |
-| 10 | [JSDoc reference](#module-10--jsdoc-reference) | parameters, optional values, object shapes, typedefs |
+| #   | Module                                                                        | You'll learn                                                           |
+| --- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 1   | [Project setup](#module-1--project-setup)                                     | `jsconfig.json`, imports that work in VS Code **and** at run time      |
+| 2   | [Test data you create](#module-2--test-data-you-create)                       | account objects, `newUser()` with overrides, unique emails             |
+| 3   | [Testing on a shared public site](#module-3--testing-on-a-shared-public-site) | account locks, hourly resets, what to test with which user             |
+| 4   | [Debugging toolkit](#module-4--debugging-toolkit)                             | step-through, slow motion, snapshots, the Network tab                  |
+| 5   | [Forms that react](#module-5--forms-that-react)                               | validation on blur, lookups that overwrite fields, waiting for them    |
+| 6   | [Advanced locators](#module-6--advanced-locators)                             | regex test ids, generated IDs, `.and()`, `aria-label`, parent elements |
+| 7   | [Components](#module-7--components)                                           | NavBar, Pagination, Filters, ProductGrid, ProductCard                  |
+| 8   | [Data-driven tests](#module-8--data-driven-tests)                             | one test per item, data that describes its own meaning                 |
+| 9   | [Assertions that last](#module-9--assertions-that-last)                       | avoiding brittle checks, choosing the right matcher                    |
+| 10  | [JSDoc reference](#module-10--jsdoc-reference)                                | parameters, optional values, object shapes, typedefs                   |
 
 ---
 
@@ -25,7 +25,12 @@ What changed when moving from Sauce Demo to a bigger, shared, real-world-style p
 // jsconfig.json  (project root, next to package.json)
 {
   "compilerOptions": { "checkJs": true, "noImplicitAny": false },
-  "include": ["tests/**/*.js", "pages/**/*.js", "data/**/*.js", "fixtures/**/*.js"]
+  "include": [
+    "tests/**/*.js",
+    "pages/**/*.js",
+    "data/**/*.js",
+    "fixtures/**/*.js"
+  ]
 }
 ```
 
@@ -34,8 +39,8 @@ After creating or changing it: **Ctrl+Shift+P → Developer: Reload Window**.
 **Every file imports what it uses**, with the `.js` ending:
 
 ```js
-import { BasePage } from "./BasePage.js";        // same folder
-import { newUser } from "../data/users.js";      // one folder up
+import { BasePage } from "./BasePage.js"; // same folder
+import { newUser } from "../data/users.js"; // one folder up
 ```
 
 Make auto-import add the `.js` for you (settings.json):
@@ -60,7 +65,11 @@ Make auto-import add the `.js` for you (settings.json):
 ```js
 // data/users.js
 export const USERS = {
-  customer2: { email: "customer2@practicesoftwaretesting.com", password: "welcome01", name: "Jack Howe" },
+  customer2: {
+    email: "customer@example.com",
+    password: "welcome",
+    name: "John Doe",
+  },
 };
 
 /**
@@ -69,29 +78,29 @@ export const USERS = {
  */
 export function newUser(overrides = {}) {
   const rand = Math.floor(Math.random() * 1000);
-  const id = `${Date.now()}${rand}`;            // unique, even with tests in parallel
+  const id = `${Date.now()}${rand}`; // unique, even with tests in parallel
   return {
-    firstName: "Zorry",
+    firstName: "Joe",
     lastName: "Tester",
-    email: `zorry+${id}@example.com`,          // example.com = reserved, never a real person
+    email: `Joe+${id}@example.com`, // example.com = reserved, never a real person
     password: "Str0ng!Pass2026",
     // …every required field of the form
-    ...overrides,                               // replaces whatever you pass in
+    ...overrides, // replaces whatever you pass in
   };
 }
 ```
 
 ```js
-newUser()                              // all fields valid
-newUser({ password: "Ab1!" })          // only the password is wrong
-newUser({ firstName: "" })             // a required field missing
+newUser(); // all fields valid
+newUser({ password: "Ab1!" }); // only the password is wrong
+newUser({ firstName: "" }); // a required field missing
 ```
 
 **Store it, or call it inline?**
 
 | The test later needs the user's details (email, password, name…) | `const user = newUser();` then `register(user)` |
-|---|---|
-| Only the page's reaction is checked | `register(newUser({ … }))` |
+| ---------------------------------------------------------------- | ----------------------------------------------- |
+| Only the page's reaction is checked                              | `register(newUser({ … }))`                      |
 
 **Watch out**
 
@@ -105,16 +114,16 @@ newUser({ firstName: "" })             // a required field missing
 
 **Key idea:** everyone practises on the same site at the same time, so your tests must not depend on, or damage, shared state.
 
-| Fact about the site | What it means for your tests |
-|---|---|
-| 3 wrong passwords **lock** an account | Never fail a login on a shared account. Register a fresh user and fail with **that** one. |
-| Others change shared accounts' favorites, invoices and profiles | Tests that check **what's stored** use your own new user. |
-| The database **resets every hour** | Register users **during the run**, never by hand ahead of time. Locked demo accounts come back unlocked. |
-| Demo accounts reappear after every reset | They're reliable for "just sign in" tests. |
-| A test running **across** the reset loses its data | One random failure on the hour → one retry on CI covers it. |
-| Bot protection can appear | Use few workers; don't loop the suite endlessly. |
+| Fact about the site                                             | What it means for your tests                                                                             |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 3 wrong passwords **lock** an account                           | Never fail a login on a shared account. Register a fresh user and fail with **that** one.                |
+| Others change shared accounts' favorites, invoices and profiles | Tests that check **what's stored** use your own new user.                                                |
+| The database **resets every hour**                              | Register users **during the run**, never by hand ahead of time. Locked demo accounts come back unlocked. |
+| Demo accounts reappear after every reset                        | They're reliable for "just sign in" tests.                                                               |
+| A test running **across** the reset loses its data              | One random failure on the hour → one retry on CI covers it.                                              |
+| Bot protection can appear                                       | Use few workers; don't loop the suite endlessly.                                                         |
 
-**Rule of thumb:** use shared accounts for **doing** things. Use your own new user for **failing on purpose** and **checking what's stored**. **Each test creates what it checks:** place the order, *then* look for its invoice.
+**Rule of thumb:** use shared accounts for **doing** things. Use your own new user for **failing on purpose** and **checking what's stored**. **Each test creates what it checks:** place the order, _then_ look for its invoice.
 
 **Order of work:** build the data helpers (`newUser()`, registration) **before** the tests that need them.
 
@@ -134,24 +143,28 @@ Or pause at an exact point (remove it afterwards):
 
 ```js
 await this.postalCode.fill(user.postalCode);
-await this.page.pause();          // inspect the page, then click Resume
+await this.page.pause(); // inspect the page, then click Resume
 ```
 
 **Slow everything down** (temporarily, in `playwright.config.js`):
 
 ```js
-use: { launchOptions: { slowMo: 800 } }   // 0.8 s between actions; run with --headed
+use: {
+  launchOptions: {
+    slowMo: 800;
+  }
+} // 0.8 s between actions; run with --headed
 ```
 
 **Replay with snapshots and network:** `npx playwright test -g "AU-05" --ui`, then click a step → **Before / After** snapshots and the **Network** tab.
 
-| In the Network tab you see | It means |
-|---|---|
-| no request at all | the click came too early; wait for the form to be ready |
-| **401** | wrong credentials, often a **typo in your data** (read the **payload**) |
-| 403, or an HTML page | bot protection blocked it |
-| 423 / 429 | locked, or too many attempts |
-| 200 but no redirect | it worked; check your URL assertion |
+| In the Network tab you see | It means                                                                |
+| -------------------------- | ----------------------------------------------------------------------- |
+| no request at all          | the click came too early; wait for the form to be ready                 |
+| **401**                    | wrong credentials, often a **typo in your data** (read the **payload**) |
+| 403, or an HTML page       | bot protection blocked it                                               |
+| 423 / 429                  | locked, or too many attempts                                            |
+| 200 but no redirect        | it worked; check your URL assertion                                     |
 
 **Real example:** the payload showed `customer@practicesoft`**`a`**`retesting.com`. A missing `w` caused every "login failure".
 
@@ -161,13 +174,13 @@ use: { launchOptions: { slowMo: 800 } }   // 0.8 s between actions; run with --h
 
 ## Module 5 — Forms that react
 
-**Key idea:** some fields change when you **leave** them, or change **other** fields. Find out *what triggers what*, then fill and wait in that order.
+**Key idea:** some fields change when you **leave** them, or change **other** fields. Find out _what triggers what_, then fill and wait in that order.
 
 **Validation on blur.** The message updates when focus leaves the field, so one shown mid-typing may be stale:
 
 ```js
 await registerPage.password.fill("Ab1!");
-await registerPage.password.blur();                 // or .press("Tab")
+await registerPage.password.blur(); // or .press("Tab")
 await expect(registerPage.passwordError).toBeVisible();
 ```
 
@@ -201,7 +214,9 @@ async register(user) {
 An even more precise wait: listen for the lookup's **response** (the same "listen before acting" pattern as new tabs):
 
 ```js
-const lookup = this.page.waitForResponse((res) => res.url().includes("postcode"));
+const lookup = this.page.waitForResponse((res) =>
+  res.url().includes("postcode"),
+);
 await this.houseNumber.fill(user.houseNumber);
 await lookup;
 ```
@@ -211,7 +226,7 @@ await lookup;
 - **Fill in page order**, like a person would. Choices higher up (like country) can reset fields below them.
 - Only wait for the lookup when it will happen (`lookupReady`). Tests that leave a trigger field empty would otherwise time out.
 - **Generated values** (fake addresses) → check `not.toBeEmpty()`, never the exact text.
-- A test that passes *without* the wait can still be flaky: if the lookup lands late, it overwrites your values.
+- A test that passes _without_ the wait can still be flaky: if the lookup lands late, it overwrites your values.
 - Find the trigger by watching the **Network** tab while you fill the form.
 
 ---
@@ -221,7 +236,7 @@ await lookup;
 **Regex test ids, anchored.** `getByTestId` accepts a regex. Anchor it with `^` and `$`, so it can't match neighbours that start the same way:
 
 ```js
-this.cards = this.grid.getByTestId(/^product-\d+$/);     // product-1, product-27 …
+this.cards = this.grid.getByTestId(/^product-\d+$/); // product-1, product-27 …
 // /^product-/ would ALSO match "product-price" inside every card
 ```
 
@@ -247,7 +262,7 @@ brand(name) {
 ```
 
 ```js
-this.root.getByRole("button", { name: "Page-2", exact: true })   // exact: "Page-1" ≠ "Page-10"
+this.root.getByRole("button", { name: "Page-2", exact: true }); // exact: "Page-1" ≠ "Page-10"
 ```
 
 `hasText("2")` would also match 12, 20, 21…
@@ -255,11 +270,13 @@ this.root.getByRole("button", { name: "Page-2", exact: true })   // exact: "Page
 **When the state is on the parent.**
 
 ```html
-<li class="page-item disabled"><button data-test="pagination-prev">«</button></li>
+<li class="page-item disabled">
+  <button data-test="pagination-prev">«</button>
+</li>
 ```
 
 ```js
-await expect(pagination.previous).toBeDisabled();                        // ❌ the button has no disabled attribute
+await expect(pagination.previous).toBeDisabled(); // ❌ the button has no disabled attribute
 await expect(pagination.previous.locator("..")).toHaveClass(/disabled/); // ✅ ".." = parent element
 ```
 
@@ -297,16 +314,24 @@ export class ProductGrid {
     this.itemNames = this.grid.getByTestId("card-title");
     this.itemPrices = this.grid.getByTestId("product-price");
   }
-  item(name) { return this.cards.filter({ hasText: name }); }
-  card(name) { return new ProductCard(this.item(name)); }
-  async getNames() { return (await this.itemNames.allTextContents()).map((n) => n.trim()); }
+  item(name) {
+    return this.cards.filter({ hasText: name });
+  }
+  card(name) {
+    return new ProductCard(this.item(name));
+  }
+  async getNames() {
+    return (await this.itemNames.allTextContents()).map((n) => n.trim());
+  }
   async getPrices() {
-    return (await this.itemPrices.allTextContents()).map((t) => Number(t.replace(/[^0-9.]/g, "")));
+    return (await this.itemPrices.allTextContents()).map((t) =>
+      Number(t.replace(/[^0-9.]/g, "")),
+    );
   }
 }
 ```
 
-**A component built from a *locator*** (one card): everything inside is relative to that card.
+**A component built from a _locator_** (one card): everything inside is relative to that card.
 
 ```js
 export class ProductCard {
@@ -316,7 +341,9 @@ export class ProductCard {
     this.name = root.getByTestId("card-title");
     this.price = root.getByTestId("product-price");
   }
-  async open() { await this.root.click(); }
+  async open() {
+    await this.root.click();
+  }
 }
 
 const hammer = homePage.products.card("Hammer");
@@ -336,10 +363,10 @@ export class HomePage extends BasePage {
 }
 ```
 
-| Grid (list) | Card (one item) |
-|---|---|
+| Grid (list)                                | Card (one item)                                           |
+| ------------------------------------------ | --------------------------------------------------------- |
 | counts, search results, sort order, paging | one product's parts: name, price, badge, favorite button… |
-| `products.priceOf("Hammer")` | `products.card("Hammer").price` |
+| `products.priceOf("Hammer")`               | `products.card("Hammer").price`                           |
 
 **Deciding what's a page:**
 
@@ -353,13 +380,21 @@ export class HomePage extends BasePage {
 
 ## Module 8 — Data-driven tests
 
-**Key idea:** put the *variations* in a list, and let a loop create one test per item. Store enough in each item for one test body to handle all of them.
+**Key idea:** put the _variations_ in a list, and let a loop create one test per item. Store enough in each item for one test body to handle all of them.
 
 ```js
 const WEAK_PASSWORDS = [
-  { password: "Ab1!",       reason: "too short",           errorMsg: REGISTER_ERRORS.shortPwd },
-  { password: "password1!", reason: "no uppercase letter", errorMsg: REGISTER_ERRORS.pwdRules },
-  { password: "Password!!", reason: "no number",           errorMsg: REGISTER_ERRORS.pwdRules },
+  { password: "Ab1!", reason: "too short", errorMsg: REGISTER_ERRORS.shortPwd },
+  {
+    password: "password1!",
+    reason: "no uppercase letter",
+    errorMsg: REGISTER_ERRORS.pwdRules,
+  },
+  {
+    password: "Password!!",
+    reason: "no number",
+    errorMsg: REGISTER_ERRORS.pwdRules,
+  },
 ];
 
 for (const weak of WEAK_PASSWORDS) {
@@ -376,11 +411,11 @@ Each item breaks **one rule only**, so a failure points at exactly that rule.
 ```js
 // data/sortOptions.js: the value already says what the sort means
 export const SORT_OPTIONS = [
-  { value: "name,asc",   label: "Name (A - Z)" },
+  { value: "name,asc", label: "Name (A - Z)" },
   { value: "price,desc", label: "Price (High - Low)" },
 ];
 
-const [by, direction] = option.value.split(",");   // "price,desc" → ["price", "desc"]
+const [by, direction] = option.value.split(","); // "price,desc" → ["price", "desc"]
 ```
 
 **Where data lives:** used by **one** spec → a constant in that spec. Used by **two or more** → `data/`. Name data files consistently (`users.js`, `messages.js`, `sortOptions.js`).
@@ -391,14 +426,14 @@ const [by, direction] = option.value.split(",");   // "price,desc" → ["price",
 
 ## Module 9 — Assertions that last
 
-| Instead of… | Use | Why |
-|---|---|---|
-| `toHaveTitle("Overview - … - Toolshop - v5.0")` | `toHaveTitle(/Overview/)` | the version changes with every release |
-| `toHaveText("Jane Doe")` on a menu button | `toContainText(account.name)` | menus hold icons and spacing; the name comes from the data |
-| `not.toHaveValue("")` | `not.toBeEmpty()` | reads like the requirement; both retry |
-| `toBeVisible()` then `toHaveText(x)` | just `toHaveText(x)` | `toHaveText` already waits for the element |
-| URL checks in tests that never submit | nothing | staying on the page proves nothing |
-| `/product/` | `/\/product\/\w+/` | specific enough to only match the detail page |
+| Instead of…                                     | Use                           | Why                                                        |
+| ----------------------------------------------- | ----------------------------- | ---------------------------------------------------------- |
+| `toHaveTitle("Overview - … - Toolshop - v5.0")` | `toHaveTitle(/Overview/)`     | the version changes with every release                     |
+| `toHaveText("Jane Doe")` on a menu button       | `toContainText(account.name)` | menus hold icons and spacing; the name comes from the data |
+| `not.toHaveValue("")`                           | `not.toBeEmpty()`             | reads like the requirement; both retry                     |
+| `toBeVisible()` then `toHaveText(x)`            | just `toHaveText(x)`          | `toHaveText` already waits for the element                 |
+| URL checks in tests that never submit           | nothing                       | staying on the page proves nothing                         |
+| `/product/`                                     | `/\/product\/\w+/`            | specific enough to only match the detail page              |
 
 **Need "at least one real character"?** `toHaveValue(/\w/)`.
 
@@ -416,7 +451,7 @@ Type `/**` + **Enter** above a function, and VS Code writes the skeleton.
  * @param {number} [quantity]        // [ ] = optional
  */
 
-/** @param {...string} names */     // any number of arguments
+/** @param {...string} names */ // any number of arguments
 /** @param {import('@playwright/test').Page} page */
 /** @param {import('@playwright/test').Locator} root */
 
@@ -425,8 +460,8 @@ Type `/**` + **Enter** above a function, and VS Code writes the skeleton.
  * @property {string} email
  * @property {string} password
  */
-/** @typedef {import('../data/users.js').User} User */   // reuse it in another file
-/** @param {Partial<User>} [overrides] */                // any fields, none required
+/** @typedef {import('../data/users.js').User} User */ // reuse it in another file
+/** @param {Partial<User>} [overrides] */ // any fields, none required
 ```
 
 One `/** */` block per function, sitting **directly** above it, with one `@param` line per parameter, names matching exactly.

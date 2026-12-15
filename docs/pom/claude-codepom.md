@@ -1,192 +1,232 @@
-# Playwright POM & Locator Rules (JavaScript)
+---
+outline: [2, 3]
+---
 
-> **Scope:** All Playwright test code: `pages/`, `components/`, `specs/`, `fixtures.js`.
-> **Audience:** Human engineers and AI coding agents. Every rule is mandatory unless marked otherwise.
+# Page Object Model (POM) & Locator Rules
 
-## 1. Core Principles
+A beginner-friendly guide to organizing Playwright tests in JavaScript.
 
-- Expose `Locator` instances. Never expose selector strings or `ElementHandle`.
-- Keep element discovery in Page Objects and Component Objects. Keep assertions in spec files.
-- Prefer user-facing locators (role, label, text) over implementation details (CSS classes, XPath, DOM position).
-- Use ES Modules (`import`/`export`), `async/await`, `// @ts-check`, and JSDoc types in every file.
+::: tip How to use this page
+Read **Parts 1 and 2** top to bottom the first time. They build one small example step by step. After that, use the outline on the right to jump to the rules, mistakes, or checklist.
+:::
 
-## 2. Project Layout
+## Part 1: The basics
+
+### What is a Page Object?
+
+A **Page Object** is a JavaScript class that describes one page of your app:
+
+- **What's on the page:** the buttons, inputs, and messages (as locators).
+- **What a user can do there:** log in, search, invite someone (as methods).
+
+Think of it like a TV remote. Your test presses "login" or "search" without needing to know how the page is wired inside.
+
+### Why bother?
+
+Without Page Objects, the same locator gets copied into many tests:
+
+```js
+// login.spec.js, checkout.spec.js, profile.spec.js... all repeat this
+await page.getByRole("button", { name: "Sign in" }).click();
+```
+
+If the button text changes from "Sign in" to "Log in", you fix every test.
+
+With a Page Object, the locator lives in **one place**. You fix one line, and every test keeps working.
+
+### Key words
+
+| Term | What it means |
+| :--- | :--- |
+| **Locator** | Playwright's way of describing how to find an element. It doesn't search the page until you use it (click, fill, expect). |
+| **Page Object** | A class for one whole page, like `LoginPage` or `UsersPage`. |
+| **Component Object** | A class for a piece of UI reused in many places, like a table, dialog, or nav bar. |
+| **Spec file** | A test file, named `*.spec.js`. |
+| **Fixture** | A Playwright feature that hands ready-made objects to your tests. |
+
+### Folder layout
 
 ```
 tests/
-  pages/        # One class per page or route: LoginPage.js, UsersPage.js
-  components/   # Reusable UI fragments: DataTable.js, InviteDialog.js, NavBar.js
-  specs/        # *.spec.js: test flow + assertions only
-  fixtures.js   # Extends `test` to inject Page Objects
+  pages/        # One class per page: LoginPage.js, UsersPage.js
+  components/   # Reusable pieces: DataTable.js, InviteDialog.js
+  specs/        # The tests: login.spec.js, users.spec.js
+  fixtures.js   # Hands Page Objects to your tests
 ```
 
-## 3. Page Object Architecture
+## Part 2: Build it step by step
 
-- Start every file with `// @ts-check`.
-- Annotate the constructor parameter with `/** @param {import('@playwright/test').Page} page */`.
-- Assign `this.page = page` as the first statement in the constructor.
-- Define every static locator as a constructor property annotated with `/** @type {import('@playwright/test').Locator} */`.
-- Define dynamic elements as methods that accept data (email, name, id) and return a `Locator`. Annotate them with `@returns {import('@playwright/test').Locator}`.
-- Name action methods by user intent (`inviteUser`, `search`), not by mechanics (`clickButton2`).
-- Keep locator methods synchronous. Never `await` inside a method whose job is to return a `Locator`.
+### Step 1: Your first Page Object
+
+Here's a Page Object for a simple login page:
 
 ```js
-// @ts-check
-import { DataTable } from "../components/DataTable.js";
-import { InviteDialog } from "../components/InviteDialog.js";
-
-export class UsersPage {
-  /** @param {import('@playwright/test').Page} page */
+// pages/LoginPage.js
+export class LoginPage {
   constructor(page) {
     this.page = page;
 
-    /** @type {import('@playwright/test').Locator} */
-    this.heading = page.getByRole("heading", { name: "Users", level: 1 });
-    /** @type {import('@playwright/test').Locator} */
-    this.searchInput = page.getByRole("searchbox", { name: "Search users" });
-    /** @type {import('@playwright/test').Locator} */
-    this.inviteButton = page.getByRole("button", { name: "Invite user" });
-
-    /** @type {DataTable} */
-    this.table = new DataTable(page.getByRole("table", { name: "Users" }));
-    /** @type {InviteDialog} */
-    this.inviteDialog = new InviteDialog(
-      page.getByRole("dialog", { name: "Invite user" }),
-    );
+    this.usernameInput = page.getByLabel("Username");
+    this.passwordInput = page.getByLabel("Password");
+    this.signInButton = page.getByRole("button", { name: "Sign in" });
+    this.errorMessage = page.getByRole("alert");
   }
 
   async goto() {
-    await this.page.goto("/users");
+    await this.page.goto("/login");
   }
 
-  /** @param {string} query */
-  async search(query) {
-    await this.searchInput.fill(query);
+  async login(username, password) {
+    await this.usernameInput.fill(username);
+    await this.passwordInput.fill(password);
+    await this.signInButton.click();
+  }
+}
+```
+
+What each part does:
+
+- **`constructor(page)`** runs once, when you create the object. Playwright's `page` is passed in.
+- **`this.page = page`** saves the page so methods like `goto()` can use it later.
+- **The locators** are defined once, as properties. Every test reuses them.
+- **The methods** are named after what a user does (`login`), not how (`clickTheBlueButton`).
+
+::: tip Locators are lazy
+Defining a locator doesn't search the page. Playwright only looks for the element when you act on it. That's why it's safe to create them all in the constructor, before the page has even loaded.
+:::
+
+### Step 2: Use it in a test
+
+```js
+// specs/login.spec.js
+import { test, expect } from "@playwright/test";
+import { LoginPage } from "../pages/LoginPage.js";
+
+test("shows an error for a wrong password", async ({ page }) => {
+  const loginPage = new LoginPage(page);
+
+  await loginPage.goto();
+  await loginPage.login("ada", "wrong-password");
+
+  await expect(loginPage.errorMessage).toBeVisible();
+});
+```
+
+Notice two things:
+
+- The test has **no `getByRole` or `getByLabel` calls**. All of that lives in the Page Object.
+- The test reads like plain steps: go to the page, log in, check for an error.
+
+### Step 3: Turn on autocomplete
+
+Plain JavaScript doesn't know what `page` is, so VS Code can't suggest methods like `.getByRole()` or warn about typos. Two small additions fix that:
+
+1. Add `// @ts-check` as the first line of the file.
+2. Add JSDoc comments that say what type each thing is.
+
+```js
+// @ts-check
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+
+export class LoginPage {
+  /** @param {Page} page */
+  constructor(page) {
+    this.page = page;
+
+    /** @type {Locator} */
+    this.usernameInput = page.getByLabel("Username");
+    /** @type {Locator} */
+    this.passwordInput = page.getByLabel("Password");
+    /** @type {Locator} */
+    this.signInButton = page.getByRole("button", { name: "Sign in" });
+    /** @type {Locator} */
+    this.errorMessage = page.getByRole("alert");
   }
 
-  /** @param {string} email */
-  async inviteUser(email) {
-    await this.inviteButton.click();
-    await this.inviteDialog.submit(email);
+  async goto() {
+    await this.page.goto("/login");
+  }
+
+  /**
+   * @param {string} username
+   * @param {string} password
+   */
+  async login(username, password) {
+    await this.usernameInput.fill(username);
+    await this.passwordInput.fill(password);
+    await this.signInButton.click();
+  }
+}
+```
+
+The two `@typedef` lines at the top are shortcuts. They let you write `Page` and `Locator` instead of the long `import("@playwright/test").Locator` every time.
+
+::: info
+These are only comments. They don't change how the code runs. They just let VS Code check your work as you type. From here on, every example uses them.
+:::
+
+### Step 4: Elements that change (dynamic elements)
+
+Some elements depend on data. A users table has one row per user, so you can't write a property for every row.
+
+Instead, write a **method that takes the data and returns a locator**:
+
+```js
+// pages/UsersPage.js
+// @ts-check
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+
+export class UsersPage {
+  /** @param {Page} page */
+  constructor(page) {
+    this.page = page;
+
+    /** @type {Locator} */
+    this.rows = page.getByRole("row");
   }
 
   /**
    * @param {string} email
-   * @returns {import('@playwright/test').Locator}
+   * @returns {Locator}
    */
   getRowByEmail(email) {
-    return this.table.getRowByCellText(email);
+    return this.rows.filter({ hasText: email });
   }
 }
 ```
 
-## 4. Spec Files
-
-- Never call `page.locator()`, `page.getByRole()`, or any other `page.getBy*()` / `locator.getBy*()` method in `*.spec.js`.
-- Access elements only through Page Object or Component Object properties and methods.
-- Inject Page Objects through fixtures instead of calling `new` in every test.
-- Assert with web-first assertions on returned locators: `await expect(locator).toBeVisible()`.
+Using it in a test:
 
 ```js
-// fixtures.js
-// @ts-check
-import { test as base } from "@playwright/test";
-import { UsersPage } from "./pages/UsersPage.js";
-
-export const test = base.extend({
-  /** @param {{ page: import('@playwright/test').Page }} args */
-  usersPage: async ({ page }, use) => {
-    await use(new UsersPage(page));
-  },
-});
-
-export { expect } from "@playwright/test";
+await expect(usersPage.getRowByEmail("ada@example.com")).toBeVisible();
 ```
 
-```js
-// specs/users.spec.js
-// @ts-check
-import { test, expect } from "../fixtures.js";
+::: warning Keep these methods simple
+A method that returns a locator should **not** be `async` and should **not** use `await`. It just builds the locator and hands it back. The test decides what to do with it.
+:::
 
-test("invited user appears in the users table", async ({ usersPage }) => {
-  await usersPage.goto();
-  await usersPage.inviteUser("ada@example.com");
+### Step 5: Reusable pieces (Component Objects)
 
-  await expect(usersPage.getRowByEmail("ada@example.com")).toBeVisible();
-  await expect(usersPage.inviteDialog.root).toBeHidden();
-});
-```
+Some UI appears in many places: a dialog, a table, a nav bar. Instead of repeating its locators in every Page Object, give it its own class: a **Component Object**.
 
-**Bad (in a spec):** `await page.getByRole('button', { name: 'Invite user' }).click();`
-**Good:** `await usersPage.inviteButton.click();` or, better, `await usersPage.inviteUser(email);`
-
-## 5. Locator Priority (Strict)
-
-Choose the **highest-ranked** locator that uniquely identifies the element. Move down only when the higher rank cannot work.
-
-| Rank | Locator                                   | Use for                                                        | Rule                                                                           |
-| ---- | ----------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| 1    | `getByRole(role, { name })`               | Buttons, links, inputs, headings, dialogs, tables, rows, cells | Always pass `name`. Add `exact: true` when the name is a substring of another. |
-| 2    | `getByLabel(text)`                        | Form fields with a `<label>` or `aria-label`                   | Use when role + name is ambiguous for a field.                                 |
-| 3    | `getByPlaceholder(text)`                  | Inputs without an accessible label                             | Treat as a signal to request a proper label.                                   |
-| 4    | `getByText(text)`                         | Non-interactive content: messages, toasts, paragraphs          | Never use for buttons or links; use `getByRole`.                               |
-| 5    | `getByAltText(text)` / `getByTitle(text)` | Images, icons, elements with `title`                           | Prefer alt text for images.                                                    |
-| 6    | `getByTestId(id)`                         | **Last resort only**                                           | Add a `// testid:` comment stating why ranks 1–5 fail.                         |
-
-- Narrow broad matches with `.filter({ hasText })`, `.filter({ has })`, or `.filter({ hasNot })`.
-- Combine conditions with `.and()` / `.or()` instead of falling back to CSS.
-- Never use CSS selectors or XPath in `page.locator()`. If a third-party widget leaves no alternative, isolate it in one Component Object with a `// css-exception:` comment.
-
-```js
-// testid: canvas chart exposes no accessible role, label, or text
-this.revenueChart = page.getByTestId("revenue-chart");
-```
-
-## 6. Component Objects & Scoping
-
-- Accept a parent `Locator` (`rootLocator`) in every Component Object constructor. Never accept `Page`.
-- Store it as `this.root` and derive **every** child locator from `this.root`, never from the global `page`.
-- Let the owning Page Object decide where the component lives by passing the scoped root.
-- Reuse one component class for every instance on the page (e.g., two tables, many cards) by passing different roots.
-
-```js
-// components/DataTable.js
-// @ts-check
-export class DataTable {
-  /** @param {import('@playwright/test').Locator} rootLocator */
-  constructor(rootLocator) {
-    /** @type {import('@playwright/test').Locator} */
-    this.root = rootLocator;
-    /** @type {import('@playwright/test').Locator} */
-    this.rows = this.root.getByRole("row");
-    /** @type {import('@playwright/test').Locator} */
-    this.nextPageButton = this.root.getByRole("button", { name: "Next page" });
-  }
-
-  /**
-   * @param {string} text Exact text of any cell in the row.
-   * @returns {import('@playwright/test').Locator}
-   */
-  getRowByCellText(text) {
-    // Inner `has` locators resolve relative to each row, so build them from page(), not this.root.
-    return this.rows.filter({
-      has: this.root.page().getByRole("cell", { name: text, exact: true }),
-    });
-  }
-}
-```
+The key difference: a component receives a **root locator** (the box it lives in) instead of the whole `page`, and only searches **inside that box**.
 
 ```js
 // components/InviteDialog.js
 // @ts-check
+/** @typedef {import("@playwright/test").Locator} Locator */
+
 export class InviteDialog {
-  /** @param {import('@playwright/test').Locator} rootLocator */
+  /** @param {Locator} rootLocator */
   constructor(rootLocator) {
-    /** @type {import('@playwright/test').Locator} */
+    /** @type {Locator} */
     this.root = rootLocator;
-    /** @type {import('@playwright/test').Locator} */
+
+    /** @type {Locator} */
     this.emailInput = this.root.getByLabel("Email address");
-    /** @type {import('@playwright/test').Locator} */
+    /** @type {Locator} */
     this.sendButton = this.root.getByRole("button", { name: "Send invite" });
   }
 
@@ -198,97 +238,339 @@ export class InviteDialog {
 }
 ```
 
-**Bad:** `this.sendButton = page.getByRole('button', { name: 'Send invite' });` inside a component. It matches any "Send invite" button on the page and breaks when two dialogs exist.
-**Good:** `this.sendButton = this.root.getByRole('button', { name: 'Send invite' });`
-
-## 7. Forbidden Anti-Patterns
-
-### 7.1 Exposing selector strings
+The Page Object decides where the component lives and passes in the root:
 
 ```js
-// BAD: strings leak selector knowledge and bypass Locator auto-waiting
+// inside UsersPage's constructor
+/** @type {Locator} */
+this.inviteButton = page.getByRole("button", { name: "Invite user" });
+
+this.inviteDialog = new InviteDialog(
+  page.getByRole("dialog", { name: "Invite user" }),
+);
+```
+
+And adds a method that uses it:
+
+```js
+/** @param {string} email */
+async inviteUser(email) {
+  await this.inviteButton.click();
+  await this.inviteDialog.submit(email);
+}
+```
+
+::: tip Why `this.root` and not `page`?
+`page.getByRole("button", { name: "Send invite" })` searches the **whole page**. If two dialogs are open, it finds two buttons and fails.
+`this.root.getByRole(...)` searches **only inside this dialog**, so it always finds the right one.
+:::
+
+### Step 6: Skip the `new` with fixtures
+
+Writing `new LoginPage(page)` in every test gets repetitive. A **fixture** does it once for all tests.
+
+Create `fixtures.js`:
+
+```js
+// fixtures.js
+// @ts-check
+import { test as base } from "@playwright/test";
+import { LoginPage } from "./pages/LoginPage.js";
+import { UsersPage } from "./pages/UsersPage.js";
+
+export const test = base.extend({
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
+  },
+  usersPage: async ({ page }, use) => {
+    await use(new UsersPage(page));
+  },
+});
+
+export { expect } from "@playwright/test";
+```
+
+Now tests import from `fixtures.js` and ask for the Page Object by name:
+
+```js
+// specs/users.spec.js
+// @ts-check
+import { test, expect } from "../fixtures.js";
+
+test("invited user appears in the table", async ({ usersPage }) => {
+  await usersPage.page.goto("/users");
+  await usersPage.inviteUser("ada@example.com");
+
+  await expect(usersPage.getRowByEmail("ada@example.com")).toBeVisible();
+});
+```
+
+::: info
+Import `test` and `expect` from **your** `fixtures.js`, not from `@playwright/test`. Otherwise the `usersPage` fixture won't exist.
+:::
+
+## Part 3: Choosing locators
+
+### Ask: "How would a user find this?"
+
+Users find things by what they **see**: a button that says "Save", a field labelled "Email". Your locators should do the same. They're more stable than CSS classes, and they also check that the page is accessible.
+
+### The priority order
+
+Use the **first** one on this list that works:
+
+| # | Locator | Best for |
+| :--- | :--- | :--- |
+| 1 | `getByRole()` with `name` | Buttons, links, headings, inputs, dialogs, tables |
+| 2 | `getByLabel()` | Form fields with a label |
+| 3 | `getByPlaceholder()` | Inputs with no label, only placeholder text |
+| 4 | `getByText()` | Messages, toasts, paragraphs (not buttons or links) |
+| 5 | `getByAltText()` / `getByTitle()` | Images, icons with a tooltip |
+| 6 | `getByTestId()` | **Last resort only** |
+
+For examples of each, see [Built-in locators](../locators/built-in.md).
+
+### Always give `getByRole` a name
+
+```js
+page.getByRole("button");                    // ❌ matches every button
+page.getByRole("button", { name: "Save" });  // ✅ matches one
+```
+
+If "Save" also matches "Save draft", add `exact: true`:
+
+```js
+page.getByRole("button", { name: "Save", exact: true });
+```
+
+### When you have to use `getByTestId`
+
+Some elements have nothing a user can read, like a chart drawn on a `<canvas>`. Then `getByTestId` is fine, but leave a comment explaining why:
+
+```js
+// testid: chart is drawn on a canvas, so it has no role, label, or text
+this.revenueChart = page.getByTestId("revenue-chart");
+```
+
+### Narrowing down a match
+
+When a locator finds many elements, narrow it instead of falling back to CSS:
+
+```js
+// Inside a section
+page.getByRole("region", { name: "Billing" }).getByRole("button", { name: "Edit" });
+
+// One row out of many
+page.getByRole("row").filter({ hasText: "ada@example.com" });
+```
+
+More on this in [Narrowing & Scoping](../locators/narrowing-and-scoping.md).
+
+## Part 4: The rules
+
+Short versions of everything above. Each one is a single habit.
+
+### Page Objects
+
+1. Start every file with `// @ts-check`.
+2. Save the page with `this.page = page` first thing in the constructor.
+3. Define fixed elements as locator properties in the constructor.
+4. For elements that depend on data, write a method that returns a locator.
+5. Name action methods after what the user does: `login`, `search`, `inviteUser`.
+
+### Tests
+
+1. Never find elements in a test file. No `page.getByRole()`, `page.locator()`, or similar.
+2. Use the locators and methods from your Page Objects.
+3. Put every `expect` in the test, never in a Page Object.
+
+### Component Objects
+
+1. Take a `rootLocator` in the constructor, never `page`.
+2. Find every child element from `this.root`.
+
+## Part 5: Common mistakes
+
+Each mistake shows the wrong way, the right way, and why it matters. Click the tabs to switch.
+
+### Mistake 1: Storing selector strings
+
+::: code-group
+
+```js [❌ Wrong]
 export class LoginPage {
   constructor(page) {
     this.page = page;
-    this.submitBtn = "#submit";
+    this.submitBtn = "#submit"; // just a string
   }
+
   async submit() {
     await this.page.click(this.submitBtn);
   }
 }
 ```
 
-```js
-// GOOD
+```js [✅ Right]
 export class LoginPage {
-  /** @param {import('@playwright/test').Page} page */
+  /** @param {Page} page */
   constructor(page) {
     this.page = page;
-    /** @type {import('@playwright/test').Locator} */
+    /** @type {Locator} */
     this.submitButton = page.getByRole("button", { name: "Sign in" });
   }
+
   async submit() {
     await this.submitButton.click();
   }
 }
 ```
 
-### 7.2 Assertions inside Page Object locator methods
+:::
 
-```js
-// BAD: hides the assertion, makes the method async, and blocks negative tests
+**Why:** a string is just text. A locator is a Playwright object that waits for the element, retries, and works with `expect`. Strings also tempt people to use CSS IDs, which break when developers rename them.
+
+### Mistake 2: Putting `expect` in a Page Object
+
+::: code-group
+
+```js [❌ Wrong]
 async getRowByEmail(email) {
-  const row = this.table.getRowByCellText(email);
-  await expect(row).toBeVisible();
+  const row = this.rows.filter({ hasText: email });
+  await expect(row).toBeVisible(); // checks inside the Page Object
   return row;
 }
 ```
 
-```js
-// GOOD: return the Locator; the spec decides what to assert
-/** @param {string} email @returns {import('@playwright/test').Locator} */
+```js [✅ Right]
+/**
+ * @param {string} email
+ * @returns {Locator}
+ */
 getRowByEmail(email) {
-  return this.table.getRowByCellText(email);
+  return this.rows.filter({ hasText: email });
 }
-// spec: await expect(usersPage.getRowByEmail(email)).toBeHidden();
+
+// In the test:
+await expect(usersPage.getRowByEmail(email)).toBeVisible();
 ```
 
-- Never import `expect` into `pages/` or `components/`.
-- Rely on action auto-waiting. Use `await locator.waitFor()` only when an action needs explicit synchronization.
+:::
 
-### 7.3 Brittle CSS, XPath, and unfiltered `.nth()`
+**Why:** the wrong version can't be used to test that a row is **gone**, because it always demands the row be visible. Keep Page Objects for finding things and tests for checking them.
 
-```js
-// BAD
-this.saveButton = page.locator('.btn.btn-primary.mt-2');
-this.firstName = page.locator('//form/div[2]/input');
-getThirdRow() { return this.page.locator('tbody tr').nth(2); }
+::: tip
+If a Page Object file imports `expect`, that's a sign something is in the wrong place.
+:::
+
+### Mistake 3: Using CSS classes or XPath
+
+::: code-group
+
+```js [❌ Wrong]
+this.saveButton = page.locator(".btn.btn-primary.mt-2");
+this.firstName = page.locator("//form/div[2]/input");
 ```
 
-```js
-// GOOD
-this.saveButton = page.getByRole('button', { name: 'Save' });
-this.firstName = page.getByLabel('First name');
+```js [✅ Right]
+this.saveButton = page.getByRole("button", { name: "Save" });
+this.firstName = page.getByLabel("First name");
+```
+
+:::
+
+**Why:** CSS classes change whenever someone restyles the page, and XPath breaks whenever the layout shifts. The button's text and the field's label almost never change.
+
+### Mistake 4: Picking by position with `nth()`
+
+::: code-group
+
+```js [❌ Wrong]
+getThirdRow() {
+  return this.page.getByRole("row").nth(2);
+}
+```
+
+```js [✅ Right]
 /** @param {string} email */
-getRowByEmail(email) { return this.table.rows.filter({ hasText: email }); }
+getRowByEmail(email) {
+  return this.rows.filter({ hasText: email });
+}
 ```
 
-- Use `.nth()`, `.first()`, or `.last()` only after `.filter()` has narrowed the set, and only when position is the behavior under test (e.g., sort order).
+:::
 
-### 7.4 Other forbidden APIs
+**Why:** "the third row" changes when data is added, deleted, or sorted. "The row for ada@example.com" doesn't.
 
-- `page.$()`, `page.$$()`, `ElementHandle`, and `page.waitForSelector()`: use Locators.
-- String-selector actions (`page.click(sel)`, `page.fill(sel, v)`): call actions on Locators.
-- `page.waitForTimeout()`: wait on a Locator state or web-first assertion.
-- `{ force: true }` without a comment explaining the overlay or animation it bypasses.
+::: info When `nth()` is OK
+Use `.first()`, `.last()`, or `.nth()` only **after** `.filter()`, and only when the order is the thing you're testing, like checking a sorted list.
+:::
 
-## 8. Review Checklist (Run Before Every Commit)
+### Mistake 5: Using `page` inside a component
 
-- [ ] Every file starts with `// @ts-check`; every locator property has a `Locator` JSDoc type.
-- [ ] No `page.locator()` / `getBy*()` calls in any `*.spec.js` file.
-- [ ] No selector strings stored on Page or Component Objects.
-- [ ] Every dynamic element is reached through a method returning a `Locator`.
-- [ ] Every Component Object takes a `rootLocator` and scopes children to `this.root`.
-- [ ] Each locator uses the highest feasible priority rank; every `getByTestId` has a `// testid:` reason.
-- [ ] No `expect` imported in `pages/` or `components/`.
-- [ ] No CSS classes, XPath, or `.nth()` without a preceding `.filter()`.
+::: code-group
+
+```js [❌ Wrong]
+constructor(rootLocator) {
+  this.root = rootLocator;
+  this.sendButton = page.getByRole("button", { name: "Send invite" });
+}
+```
+
+```js [✅ Right]
+constructor(rootLocator) {
+  this.root = rootLocator;
+  this.sendButton = this.root.getByRole("button", { name: "Send invite" });
+}
+```
+
+:::
+
+**Why:** `page` searches the whole screen, so the component might grab a button from somewhere else. `this.root` keeps the search inside the component.
+
+### Mistake 6: Finding elements in the test
+
+::: code-group
+
+```js [❌ Wrong]
+test("invite a user", async ({ page }) => {
+  await page.getByRole("button", { name: "Invite user" }).click();
+  await page.getByLabel("Email address").fill("ada@example.com");
+});
+```
+
+```js [✅ Right]
+test("invite a user", async ({ usersPage }) => {
+  await usersPage.inviteUser("ada@example.com");
+});
+```
+
+:::
+
+**Why:** locators in tests get copied around, and then one UI change breaks many tests. Keep them in Page Objects so each one is defined once.
+
+### Mistake 7: Using old or unreliable APIs
+
+| Don't use | Use instead |
+| :--- | :--- |
+| `page.$()`, `page.$$()` | Locators: `page.getByRole(...)` |
+| `page.click("#id")`, `page.fill("#id", "x")` | Actions on locators: `locator.click()`, `locator.fill("x")` |
+| `page.waitForTimeout(3000)` | `await expect(locator).toBeVisible()` |
+| `{ force: true }` with no comment | Fix what's covering the element, or explain it in a comment |
+
+**Why:** fixed waits make tests slow and still flaky. Locators and `expect` wait automatically, only as long as needed.
+
+For mistakes from real projects, see [Rookie Mistakes](../mistakes/mistakes_explained.md).
+
+## Checklist
+
+Run through this before you commit:
+
+- [ ] Every file starts with `// @ts-check`.
+- [ ] No test file calls `page.getByRole()`, `page.locator()`, or similar.
+- [ ] Page Objects store locators, not selector strings.
+- [ ] Elements that depend on data have a method that returns a locator.
+- [ ] Component Objects take a `rootLocator` and search from `this.root`.
+- [ ] Each locator is as high on the priority list as possible.
+- [ ] Every `getByTestId` has a comment explaining why.
+- [ ] No Page Object or component imports `expect`.
+- [ ] No CSS classes, XPath, or `nth()` without `filter()` first.

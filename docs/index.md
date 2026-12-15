@@ -11,7 +11,7 @@ hero:
       link: /locators/built-in
     - theme: alt
       text: POM rules
-      link: /locators/claude-codepom
+      link: /pom/claude-codepom
     - theme: alt
       text: Console cheatsheet
       link: /console/console-commands
@@ -30,7 +30,7 @@ features:
   - icon: 🧱
     title: POM & Locator rules
     details: How to structure Page and Component Objects so tests stay readable and stable.
-    link: /locators/claude-codepom
+    link: /pom/claude-codepom
     linkText: Read the rules
   - icon: ⚠️
     title: Common mistakes
