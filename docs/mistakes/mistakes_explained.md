@@ -1,21 +1,24 @@
 # Common Mistakes: JavaScript & Playwright
 
-Every mistake below happened while building the Sauce Demo test suite. Each entry shows **what you see**, the **wrong** and **right** code, and **why**.
+Every mistake below happened while building the Sauce Demo and Toolshop test suites. Each entry shows **what you see**, the **wrong** and **right** code, and **why**.
 
 **Quick diagnosis by error message**
 
-| You see                                             | Most likely cause                                                                             | Section                                                                                                                                               |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Timeout … waiting for locator`                     | the locator matches **nothing**: typo, wrong page, element hidden                             | [P3](#p3-a-timeout-means-nothing-matched)                                                                                                             |
-| `strict mode violation … resolved to 2 elements`    | the locator matches **too much**                                                              | [P4](#p4-strict-mode-the-locator-matches-too-much)                                                                                                    |
-| `… is not a function`                               | missing `()`, a locator used as a method, a misspelled method, or `async` returning a Promise | [J3](#j3-methods-need--getters-dont), [J9](#j9-a-property-and-a-method-with-the-same-name), [J10](#j10-async-on-a-method-that-only-returns-a-locator) |
-| `Cannot read properties of undefined`               | something wasn't set yet: `page`, a `.find()` result, an unpassed argument                    | [J12](#j12-find-can-return-undefined), [P13](#p13-save-page-before-creating-locators-from-it)                                                         |
-| `ReferenceError: x is not defined`                  | missing `this.`, or a variable outside its scope                                              | [J1](#j1-thisproperty-vs-a-plain-variable)                                                                                                            |
-| `Cannot find module`                                | wrong import path or capitals                                                                 | [S1](#s1-import-paths--vs-)                                                                                                                           |
-| `SyntaxError` and the whole file fails              | a missing bracket or brace                                                                    | [J15](#j15-a-missing-bracket-breaks-the-whole-file)                                                                                                   |
-| Test passes but checks nothing                      | missing `await`, `toBeTruthy()` on a locator, `toHaveCount(1)` instead of the text            | [P1](#p1-missing-await), [P7](#p7-tobetruthy-doesnt-check-the-page), [P6](#p6-tohavecount-vs-tohavetext)                                              |
-| `Navigation … is interrupted by another navigation` | `goto` overlapping a click or a redirect                                                      | [F1](#f1-a-navigation-interrupted-by-a-redirect)                                                                                                      |
-| Passes sometimes, fails sometimes                   | a lost click, or acting before the page has loaded                                            | [F2](#f2-a-lost-click-the-page-wasnt-listening-yet), [F3](#f3-checking-the-url-isnt-the-same-as-the-page-has-loaded)                                  |
+| You see | Most likely cause | Section |
+|---|---|---|
+| `Timeout … waiting for locator` | the locator matches **nothing**: typo, wrong page, element hidden | [P3](#p3-a-timeout-means-nothing-matched) |
+| `strict mode violation … resolved to 2 elements` | the locator matches **too much** | [P4](#p4-strict-mode-the-locator-matches-too-much) |
+| `… is not a function` | missing `()`, a locator used as a method, a misspelled method, or `async` returning a Promise | [J3](#j3-methods-need--getters-dont), [J9](#j9-a-property-and-a-method-with-the-same-name), [J10](#j10-async-on-a-method-that-only-returns-a-locator) |
+| `Cannot read properties of undefined` | something wasn't set yet: `page`, a `.find()` result, an unpassed argument | [J12](#j12-find-can-return-undefined), [P13](#p13-save-page-before-creating-locators-from-it) |
+| `ReferenceError: x is not defined` | missing `this.`, or a variable outside its scope | [J1](#j1-thisproperty-vs-a-plain-variable) |
+| `Cannot find module` | wrong import path or capitals | [S1](#s1-import-paths--vs-) |
+| `SyntaxError` and the whole file fails | a missing bracket or brace | [J15](#j15-a-missing-bracket-breaks-the-whole-file) |
+| Test passes but checks nothing | missing `await`, `toBeTruthy()` on a locator, `toHaveCount(1)` instead of the text | [P1](#p1-missing-await), [P7](#p7-tobetruthy-doesnt-check-the-page), [P6](#p6-tohavecount-vs-tohavetext) |
+| `Navigation … is interrupted by another navigation` | `goto` overlapping a click or a redirect | [F1](#f1-a-navigation-interrupted-by-a-redirect) |
+| Passes sometimes, fails sometimes | a lost click, or acting before the page has loaded | [F2](#f2-a-lost-click-the-page-wasnt-listening-yet), [F3](#f3-checking-the-url-isnt-the-same-as-the-page-has-loaded) |
+| `Expected has value: undefined` / `expected value must be a string` | a renamed key; the test still uses the old name | [J16](#j16-a-renamed-key-leaves-undefined-behind) |
+| A field the site fills itself stays empty and the wait times out | a dropdown label that doesn't match, a wait without a guard, or a field the site doesn't always fill | [P19](#p19-copy-dropdown-labels-from-the-page), [P20](#p20-only-wait-for-what-you-know-will-happen), [P21](#p21-forms-that-fill-themselves) |
+| `Argument of type … is not assignable to parameter` | the JSDoc type requires fields you're leaving out on purpose | [S7](#s7-optional-fields-partial-and-typedef) |
 
 ---
 
@@ -69,16 +72,16 @@ class Rectangle extends Shape {
 
 ```js
 for (const radioName of BROWSERS) {
-  page.getByRole("radio", { radioName }); // ❌ unknown option, ignored → matches ALL radios
-  page.getByRole("radio", { name: radioName }); // ✅
+  page.getByRole('radio', { radioName })          // ❌ unknown option, ignored → matches ALL radios
+  page.getByRole('radio', { name: radioName })    // ✅
 }
 ```
 
 ### J6. A string is not a one-item array
 
 ```js
-const list = names.length ? names : "Sauce Labs Backpack"; // ❌ ...list spreads into letters; .map doesn't exist
-const list = names.length ? names : ["Sauce Labs Backpack"]; // ✅
+const list = names.length ? names : "Sauce Labs Backpack";    // ❌ ...list spreads into letters; .map doesn't exist
+const list = names.length ? names : ["Sauce Labs Backpack"];  // ✅
 ```
 
 ### J7. Rest parameters `...` and spreading
@@ -98,11 +101,11 @@ JSDoc for a rest parameter: `@param {...string} names`, not `{string[]}`.
 ### J8. `.sort()` and `.reverse()` change the original array
 
 ```js
-const sorted = actual.sort(); // ❌ sorts `actual` too, so comparing them always passes
-const sorted = [...actual].sort(); // ✅ sort a copy
+const sorted = actual.sort();             // ❌ sorts `actual` too, so comparing them always passes
+const sorted = [...actual].sort();        // ✅ sort a copy
 
-PRODUCTS.reverse(); // ❌ flips the shared data for every later test
-PRODUCTS.map((p) => p.name).reverse(); // ✅ .map already made a new array
+PRODUCTS.reverse();                       // ❌ flips the shared data for every later test
+PRODUCTS.map((p) => p.name).reverse();    // ✅ .map already made a new array
 ```
 
 Sorting numbers needs `(a, b) => a - b`. Without it, they sort as text, and `"9.99"` lands after `"49.99"`.
@@ -135,8 +138,8 @@ item(name) { return this.items.filter({ hasText: name }); }         // ✅
 ### J11. Escaping is for regexes, not strings
 
 ```js
-await page.goto("/inventory\.html"); // ❌ needless backslash in a string
-await page.goto("/inventory.html"); // ✅
+await page.goto("/inventory\.html");             // ❌ needless backslash in a string
+await page.goto("/inventory.html");              // ✅
 await expect(page).toHaveURL(/inventory\.html/); // ✅ in a regex, `.` means "any character", so escape it
 ```
 
@@ -146,8 +149,8 @@ Also escape `?` in a regex: `/inventory-item\.html\?id=/`.
 
 ```js
 const product = PRODUCTS.find((p) => p.name === name);
-product?.name; // ❌ hides a typo, then fails later and confusingly
-if (!product) throw new Error(`${name} not found`); // ✅ fail loudly, right away
+product?.name                                    // ❌ hides a typo, then fails later and confusingly
+if (!product) throw new Error(`${name} not found`);   // ✅ fail loudly, right away
 ```
 
 In tests, prefer **failing early** to `?.`.
@@ -155,8 +158,8 @@ In tests, prefer **failing early** to `?.`.
 ### J13. Printing a `$` before a value
 
 ```js
-`Shipping: ${cost}` // → "Shipping: 9.99"
-`Shipping: $${cost}`; // ✅ → "Shipping: $9.99": the first $ is printed, ${…} inserts the value
+`Shipping: ${cost}`      // → "Shipping: 9.99"
+`Shipping: $${cost}`     // ✅ → "Shipping: $9.99": the first $ is printed, ${…} inserts the value
 ```
 
 For money you calculated, use `.toFixed(2)` (`29.99 + 9.99` = `39.980000000000004`). For numbers you compare, use `toBeCloseTo(value, 2)`.
@@ -164,10 +167,10 @@ For money you calculated, use `.toFixed(2)` (`29.99 + 9.99` = `39.98000000000000
 ### J14. Order matters
 
 ```js
-await page.getByTestId("username").fill(user); // ❌ nothing to fill yet
-await page.goto("/"); //    …and goto would wipe it anyway
+await page.getByTestId("username").fill(user);   // ❌ nothing to fill yet
+await page.goto("/");                            //    …and goto would wipe it anyway
 
-await page.goto("/"); // ✅ open the page, THEN interact
+await page.goto("/");                            // ✅ open the page, THEN interact
 await page.getByTestId("username").fill(user);
 ```
 
@@ -191,13 +194,13 @@ When a whole file suddenly fails, look for a red squiggle. **Format Document** (
 Anything that touches the page needs `await`: actions, your own `async` helpers, and `expect(locator)` / `expect(page)`.
 
 ```js
-shoppingCartLink.click(); // ❌ starts it, doesn't wait for it
-goToMonth(calendar, "October 2027"); // ❌ the next line runs too early
-expect(addToCartBtn(name)).toBeVisible(); // ❌ the check may never run
+shoppingCartLink.click();                        // ❌ starts it, doesn't wait for it
+goToMonth(calendar, "October 2027");             // ❌ the next line runs too early
+expect(addToCartBtn(name)).toBeVisible();        // ❌ the check may never run
 
-await shoppingCartLink.click(); // ✅
-await goToMonth(calendar, "October 2027"); // ✅
-await expect(addToCartBtn(name)).toBeVisible(); // ✅
+await shoppingCartLink.click();                  // ✅
+await goToMonth(calendar, "October 2027");       // ✅
+await expect(addToCartBtn(name)).toBeVisible();  // ✅
 ```
 
 `expect(value)` on a number, string or array you've **already read** doesn't need `await`.
@@ -205,12 +208,8 @@ await expect(addToCartBtn(name)).toBeVisible(); // ✅
 ### P2. `.forEach` doesn't wait for `async` callbacks
 
 ```js
-ENABLED.forEach(async (name) => {
-  await page.getByLabel(name).check();
-}); // ❌ waits for none
-for (const name of ENABLED) {
-  await page.getByLabel(name).check();
-} // ✅
+ENABLED.forEach(async (name) => { await page.getByLabel(name).check(); });   // ❌ waits for none
+for (const name of ENABLED) { await page.getByLabel(name).check(); }         // ✅
 ```
 
 It can even pass by luck, when a retrying `expect` comes after it. Always use `for…of`.
@@ -220,9 +219,9 @@ It can even pass by luck, when a retrying `expect` comes after it. Always use `f
 Read the locator in the error message. The usual causes:
 
 ```js
-getByRole("button", { name: "Add tocart" }); // typo → "Add to cart"
-getByRole("group", { name: "Giftwrap" }); // page says "Gift wrap?"
-getByRole("button", { name: "Next button" }); // button says "Next month"
+getByRole("button", { name: "Add tocart" })        // typo → "Add to cart"
+getByRole("group", { name: "Giftwrap" })           // page says "Gift wrap?"
+getByRole("button", { name: "Next button" })       // button says "Next month"
 ```
 
 Other causes: you're on the wrong page (no "Add to cart" in the cart), the element changed state (it already says "Remove"), or a menu isn't open, so the link is hidden.
@@ -231,12 +230,12 @@ Other causes: you're on the wrong page (no "Add to cart" in the cart), the eleme
 
 Read the list of matches in the error, find what makes yours different, and narrow by that:
 
-| The matches differ in…        | Fix                                                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **where** they are            | search inside a parent: `cartPage.item(name).getByRole(...)`, `getByRole("region", { name: "Settings" })` |
-| one name **contains** another | `exact: true`                                                                                             |
-| **what kind** of element      | use the role: `getByRole("link", { name: "Contact" })`                                                    |
-| **what's inside** them        | `.filter({ has: page.getByRole("cell", { name: "Active", exact: true }) })`                               |
+| The matches differ in… | Fix |
+|---|---|
+| **where** they are | search inside a parent: `cartPage.item(name).getByRole(...)`, `getByRole("region", { name: "Settings" })` |
+| one name **contains** another | `exact: true` |
+| **what kind** of element | use the role: `getByRole("link", { name: "Contact" })` |
+| **what's inside** them | `.filter({ has: page.getByRole("cell", { name: "Active", exact: true }) })` |
 
 Avoid fixing strict mode with `.first()` / `.nth()` unless position is what you're testing.
 
@@ -251,35 +250,35 @@ Avoid fixing strict mode with `.first()` / `.nth()` unless position is what you'
 ### P6. `toHaveCount` vs. `toHaveText`
 
 ```js
-await expect(cartBadge).toHaveCount(1); // ❌ "one badge exists": passes even if it says 5
-await expect(cartBadge).toHaveText("1"); // ✅ "the badge says 1"
-await expect(cartBadge).toHaveCount(0); // ✅ "no badge at all"
+await expect(cartBadge).toHaveCount(1);     // ❌ "one badge exists": passes even if it says 5
+await expect(cartBadge).toHaveText("1");    // ✅ "the badge says 1"
+await expect(cartBadge).toHaveCount(0);     // ✅ "no badge at all"
 ```
 
 ### P7. `toBeTruthy()` doesn't check the page
 
 ```js
-expect(addToCartBtn).toBeTruthy(); // ❌ checks the function exists, always passes
-await expect(addToCartBtn(product.name)).toBeVisible(); // ✅
+expect(addToCartBtn).toBeTruthy();                       // ❌ checks the function exists, always passes
+await expect(addToCartBtn(product.name)).toBeVisible();  // ✅
 ```
 
 For anything on the page, use the retrying checks: `toBeVisible`, `toHaveText`, `toHaveCount` and so on.
 
 ### P8. `toHaveValue` vs. `toHaveText`
 
-| Element                                                       | Check                  |
-| ------------------------------------------------------------- | ---------------------- |
+| Element | Check |
+|---|---|
 | `<input>`, `<select>`, `<textarea>`: what's typed or selected | `toHaveValue("Zorry")` |
-| anything else (div, span, h1, p…): the text shown             | `toHaveText("1")`      |
+| anything else (div, span, h1, p…): the text shown | `toHaveText("1")` |
 
 Both take **strings**: `toHaveText("1")`, not `1`.
 
 ### P9. `toHaveText` with a string means the **whole** text
 
 ```js
-await expect(title).toHaveText("Checkout: Complete"); // ❌ the page says "Checkout: Complete!"
-await expect(title).toHaveText("Checkout: Complete!"); // ✅
-await expect(row).toContainText("Mia Chen"); // ✅ when you mean "contains"
+await expect(title).toHaveText("Checkout: Complete");    // ❌ the page says "Checkout: Complete!"
+await expect(title).toHaveText("Checkout: Complete!");   // ✅
+await expect(row).toContainText("Mia Chen");             // ✅ when you mean "contains"
 ```
 
 It also means whole **rows** fail: `items` (the full row) is not `itemNames`.
@@ -290,7 +289,7 @@ It also means whole **rows** fail: `items` (the full row) is not `itemNames`.
 
 ```js
 await inventoryPage.sortBy("Price (low to high)");
-const names = await itemNames.allTextContents(); // ❌ may read the OLD order
+const names = await itemNames.allTextContents();                // ❌ may read the OLD order
 
 await inventoryPage.sortBy("Price (low to high)");
 await expect(itemNames.first()).toHaveText("Sauce Labs Onesie"); // ✅ wait for the new order
@@ -302,9 +301,9 @@ Same with counts: `toHaveCount(6)` **before** `.all()` or `allTextContents()`.
 ### P11. A locator is a thing, not an action
 
 ```js
-await inventoryPage.cartLink; // ❌ does nothing
-await inventoryPage.cartLink.click(); // ✅
-await inventoryPage.openCart(); // ✅
+await inventoryPage.cartLink;           // ❌ does nothing
+await inventoryPage.cartLink.click();   // ✅
+await inventoryPage.openCart();         // ✅
 ```
 
 ### P12. `test.slow()` doesn't extend an `expect`
@@ -312,17 +311,17 @@ await inventoryPage.openCart(); // ✅
 `test.slow()` triples the **test's** limit. An assertion still gives up after its own 5 seconds.
 
 ```js
-await expect(page).toHaveURL(inventoryPage.url, { timeout: 15000 }); // ✅ more time for THIS check
+await expect(page).toHaveURL(inventoryPage.url, { timeout: 15000 });   // ✅ more time for THIS check
 ```
 
 ### P13. Save `page` before creating locators from it
 
 ```js
 test.beforeEach(async ({ page: p }) => {
-  shoppingCartLink = page.getByTestId("shopping-cart-link"); // ❌ uses the OLD/empty page
+  shoppingCartLink = page.getByTestId("shopping-cart-link");   // ❌ uses the OLD/empty page
   page = p;
 
-  page = p; // ✅ save first
+  page = p;                                                    // ✅ save first
   shoppingCartLink = page.getByTestId("shopping-cart-link");
 });
 ```
@@ -332,10 +331,10 @@ A locator is tied to the page it was created from. With page objects, this probl
 ### P14. Tests must not depend on what an earlier part left behind
 
 ```js
-await goToCheckout(); // adds the Backpack
-await infoPage.cancel(); // now on the cart, Backpack already added
-await goToCheckout(); // ❌ tries to add it again from the cart page → timeout
-await cartPage.checkout(); // ✅ continue from where you are, or split into two tests
+await goToCheckout();       // adds the Backpack
+await infoPage.cancel();    // now on the cart, Backpack already added
+await goToCheckout();       // ❌ tries to add it again from the cart page → timeout
+await cartPage.checkout();  // ✅ continue from where you are, or split into two tests
 ```
 
 Every test starts fresh from `beforeEach`. Helpers like `goToCheckout` assume that fresh start.
@@ -343,8 +342,8 @@ Every test starts fresh from `beforeEach`. Helpers like `goToCheckout` assume th
 ### P15. Make URL checks specific enough
 
 ```js
-await expect(page).toHaveURL(/saucedemo\.com/); // ❌ matches every page on the site
-await expect(page).toHaveURL(/saucedemo\.com\/$/); // ✅ `$` means "ends here": the login page only
+await expect(page).toHaveURL(/saucedemo\.com/);     // ❌ matches every page on the site
+await expect(page).toHaveURL(/saucedemo\.com\/$/);  // ✅ `$` means "ends here": the login page only
 ```
 
 ### P16. `getByRole` only finds real roles
@@ -357,9 +356,9 @@ await expect(page).toHaveURL(/saucedemo\.com\/$/); // ✅ `$` means "ends here":
 ### P17. New tabs: listen before you click
 
 ```js
-const popupPromise = page.waitForEvent("popup"); // 1. start listening (no await)
+const popupPromise = page.waitForEvent("popup");   // 1. start listening (no await)
 await page.getByTestId("social-linkedin").click(); // 2. click
-const newTab = await popupPromise; // 3. get the tab
+const newTab = await popupPromise;                 // 3. get the tab
 ```
 
 For external sites (X, LinkedIn, saucelabs.com), checking `href` and `target="_blank"` is more reliable than loading them.
@@ -367,6 +366,58 @@ For external sites (X, LinkedIn, saucelabs.com), checking `href` and `target="_b
 ### P18. Test names must be unique and match the plan
 
 A copied test kept "CA-01 cart shows added items" for a checkout test. Use one format everywhere: `"CO-01 Go to checkout"`.
+
+### P19. Copy dropdown labels from the page
+
+**Symptom:** the country never gets selected, so the address lookup never runs, and the test times out on a later step.
+
+```js
+country: "United States of America",         // ❌ typed from memory
+country: "United States of America (the)",   // ✅ copied from the <option>
+```
+
+`selectOption({ label })` needs the **exact** text. Copy it from DevTools or the UI mode snapshot. If the label is awkward, select by the option's `value` instead.
+
+### P20. Only wait for what you know will happen
+
+**Symptom:** the negative tests (a required field left empty) time out waiting for the street.
+
+```js
+if (lookupReady) await this.fillForAddressLookup(user);   // ❌ fills only sometimes…
+await expect(this.street).not.toBeEmpty();               // ❌ …but always waits
+
+await this.fillForAddressLookup(user);                     // ✅ always fill (skips empty values)
+if (lookupReady) await expect(this.street).not.toBeEmpty(); // ✅ wait only when the lookup will run
+```
+
+`lookupReady` must list **everything** the site needs before it runs the lookup (on Toolshop registration: name, date of birth, country, postal code and house number).
+
+### P21. Forms that fill themselves
+
+An address lookup fills several fields, and not always all at once, so:
+
+- **Wait for every field you're about to overwrite.** If you wait only for the street, the city can be refilled *after* you've cleared it.
+- **Don't wait for a field the site doesn't reliably fill.** The lookup sometimes returns no state, so waiting for it times out. Fill it yourself, then **check** it:
+
+```js
+if (lookupReady) {
+  await expect(this.street).not.toBeEmpty({ timeout: 15_000 });
+  await expect(this.city).not.toBeEmpty({ timeout: 15_000 });
+}
+if (address.state !== undefined) await this.state.fill(address.state);
+if (address.state !== undefined) await expect(this.state).toHaveValue(address.state);   // a late lookup didn't overwrite it
+```
+
+- **Use `!== undefined`, not `if (value)`, for fields you overwrite.** `if ("")` is false, so `city: ""` would be skipped and the looked-up city would stay.
+- **`clear()` doesn't fix a timing problem.** It's the same as `fill("")`.
+
+### P22. Fields with a maximum length cut your data silently
+
+The validation code field takes 4 characters. `fill("ABCD1234")` leaves `"ABCD"` with no error. The test runs with different data than you think. Check field limits by hand, and keep test data within them.
+
+### P23. Dates in test data go stale
+
+A card that expires `"12/2026"` is valid in December 2026 and **expired** two weeks later, and the test suddenly fails. Use a date far in the future (`"12/2030"`) or calculate it (`new Date().getFullYear() + 3`).
 
 ---
 
@@ -387,12 +438,12 @@ Two navigations overlap: either the previous click (Logout) is still navigating,
 
 ```js
 await inventoryPage.menu.logout();
-await page.goto("/inventory.html"); // ❌ races the logout and the redirect
+await page.goto("/inventory.html");                            // ❌ races the logout and the redirect
 
 await inventoryPage.menu.logout();
-await expect(loginPage.page).toHaveURL(loginPage.url); // ✅ 1. let the first navigation finish
-await page.goto("/inventory.html", { waitUntil: "commit" }); // ✅ 2. don't wait for a page that redirects away
-await expect(page).toHaveURL(loginPage.url); //    3. the retrying check waits for the redirect
+await expect(loginPage.page).toHaveURL(loginPage.url);         // ✅ 1. let the first navigation finish
+await page.goto("/inventory.html", { waitUntil: "commit" });   // ✅ 2. don't wait for a page that redirects away
+await expect(page).toHaveURL(loginPage.url);                   //    3. the retrying check waits for the redirect
 ```
 
 `waitUntil: "commit"` = continue as soon as the server starts answering. Use it when you `goto` a page you expect to be sent away from (LG-07, MN-02).
@@ -437,8 +488,8 @@ The same goes for steps in a row: after each navigation, check you **arrived** b
 
 ```js
 await productPage.backToProducts();
-await expect(inventoryPage.page).toHaveURL(inventoryPage.url); // ✅ arrived
-await expect(inventoryPage.removeButton(product.name)).toBeVisible(); // then check
+await expect(inventoryPage.page).toHaveURL(inventoryPage.url);          // ✅ arrived
+await expect(inventoryPage.removeButton(product.name)).toBeVisible();   // then check
 ```
 
 ### F4. Retries are a safety net, not the fix
@@ -461,8 +512,8 @@ trace: "on-first-retry",
 
 ```js
 await inventoryPage.openProduct(name);
-await expect(inventoryPage.itemNames).toHaveText(name); // ❌ works by coincidence, reads wrong
-await expect(productPage.name).toHaveText(name); // ✅
+await expect(inventoryPage.itemNames).toHaveText(name);   // ❌ works by coincidence, reads wrong
+await expect(productPage.name).toHaveText(name);          // ✅
 ```
 
 Don't create `new BasePage(page)` in tests. It exists only to be extended.
@@ -475,11 +526,11 @@ Don't create `new BasePage(page)` in tests. It exists only to be extended.
 
 ### O3. What goes where
 
-| Kind of thing                    | Where                                           | Examples                                  |
-| -------------------------------- | ----------------------------------------------- | ----------------------------------------- |
-| how to **find and use** the page | page object                                     | locators, `url`, `login()`, `addToCart()` |
-| what the **right answer** is     | `data/` (or the spec, if only one test uses it) | messages, products, users                 |
-| what's **being tested**          | spec                                            | the steps and the `expect`s               |
+| Kind of thing | Where | Examples |
+|---|---|---|
+| how to **find and use** the page | page object | locators, `url`, `login()`, `addToCart()` |
+| what the **right answer** is | `data/` (or the spec, if only one test uses it) | messages, products, users |
+| what's **being tested** | spec | the steps and the `expect`s |
 
 ### O4. One job per method
 
@@ -518,9 +569,9 @@ On Linux, **capitals matter**: `Pages/` ≠ `pages/`. Use lowercase folder names
 ### S3. Exporting and importing
 
 ```js
-module.exports = PASSWORD; // ❌ the next line replaces it
+module.exports = PASSWORD;            // ❌ the next line replaces it
 module.exports = { PASSWORD, USERS }; // ✅ CommonJS: one object
-export const PASSWORD = "secret_sauce"; // ✅ ES modules: export each, or `export { A, B }`
+export const PASSWORD = "secret_sauce";   // ✅ ES modules: export each, or `export { A, B }`
 ```
 
 JSON files need: `import PRODUCTS from "./products.json" with { type: "json" };`. JSON can't hold functions, regexes or comments.
