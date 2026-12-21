@@ -26,7 +26,7 @@ export default defineConfig({
         ],
       },
       { text: "POM rules", link: "/pom/claude-codepom" },
-      { text: "Rookie Mistakes", link: "/mistakes/mistakes_explained" },
+      { text: "Common Mistakes", link: "/mistakes/playwright-cheatsheet" },
       {
         text: "Project notes",
         link: "/toolshop_learning/toolshop-learning-modules",

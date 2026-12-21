@@ -35,7 +35,7 @@ features:
   - icon: ⚠️
     title: Common mistakes
     details: Anti-patterns that make tests flaky or brittle, and what to write instead.
-    link: /mistakes/mistakes_explained
+    link: /mistakes/playwright-cheatsheet
     linkText: Avoid these
 ---
 

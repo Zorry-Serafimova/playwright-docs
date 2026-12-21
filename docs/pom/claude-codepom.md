@@ -559,7 +559,7 @@ test("invite a user", async ({ usersPage }) => {
 
 **Why:** fixed waits make tests slow and still flaky. Locators and `expect` wait automatically, only as long as needed.
 
-For mistakes from real projects, see [Rookie Mistakes](../mistakes/mistakes_explained.md).
+For mistakes from real projects, see [Common Mistakes](../mistakes/playwright-cheatsheet.md).
 
 ## Checklist
 
