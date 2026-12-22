@@ -8,7 +8,7 @@ hero:
   actions:
     - theme: brand
       text: Start with locators
-      link: /locators/built-in
+      link: /basics/built-in
     - theme: alt
       text: POM rules
       link: /pom/claude-codepom
@@ -20,12 +20,12 @@ features:
   - icon: 🎯
     title: Built-in locators
     details: getByRole, getByLabel, getByText and the rest, with example HTML and when to use each.
-    link: /locators/built-in
+    link: /basics/built-in
     linkText: Pick a locator
   - icon: 🔍
     title: Narrowing & Scoping
     details: Chaining, filter(), and(), or(), and frameLocator() to target one element out of many.
-    link: /locators/narrowing-and-scoping
+    link: /basics/narrowing-and-scoping
     linkText: Narrow it down
   - icon: 🧱
     title: POM & Locator rules

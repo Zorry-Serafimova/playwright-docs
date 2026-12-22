@@ -27,6 +27,10 @@ Entries you've mastered live in the **[Archive](#archive)** at the bottom.
 | No autocomplete, no auto-import | `jsconfig.json` missing, or a broken JSDoc comment | [S8](#s8-every-project-needs-jsconfigjson), [S9](#s9-one--per-jsdoc-comment) |
 | Test passes but checks nothing | missing `await`, `toBeTruthy()` on a locator, `toHaveCount` instead of the text, a wait for something already there | [P1](#p1-missing-await), [P7](#p7-tobetruthy-doesnt-check-the-page), [P6](#p6-tohavecount-vs-tohavetext), [F8](#f8-a-wait-must-prove-something-changed) |
 | A field the site fills itself stays empty, the wait times out | dropdown label doesn't match, a wait without a guard, a field the site doesn't always fill | [P19](#p19-copy-dropdown-labels-from-the-page), [P20](#p20-only-wait-for-what-you-know-will-happen), [P21](#p21-forms-that-fill-themselves) |
+| `Test timeout of 30000ms exceeded` on a step that normally works | a long test ran out of its total time | [F9](#f9-a-long-test-runs-out-of-time-as-a-whole) |
+| The element is on screen, but the check times out | the locator doesn't match it (case, `id` vs `data-test`) | [P28](#p28-you-can-see-it-but-the-locator-cant), [P27](#p27-no-test-id-and-no-role) |
+| A value you typed gets replaced ("Received: Flatley Via") | the page's lookup wrote over it | [P21](#p21-forms-that-fill-themselves) |
+| `waitForResponse` times out | the request never happened: the action didn't change anything | [P21](#p21-forms-that-fill-themselves), [F8](#f8-a-wait-must-prove-something-changed) |
 | Passes sometimes, fails sometimes | a lost click, or acting before the page has loaded | [F2](#f2-a-lost-click-the-page-wasnt-listening-yet), [F3](#f3-checking-the-url-isnt-the-same-as-the-page-has-loaded) |
 | Fails in the full run, passes on its own | shared data or a slow site under load | [F7](#f7-parallel-tests-on-a-shared-site), [F5](#f5-dont-build-a-test-on-data-someone-else-controls), [F6](#f6-one-slow-feature-a-longer-timeout-on-that-one-check) |
 | A `test.fail()` test "passes", but are you sure? | it may be failing for the wrong reason | [P25](#p25-make-sure-a-testfail-test-fails-for-the-right-reason) |
@@ -44,6 +48,7 @@ Entries you've mastered live in the **[Archive](#archive)** at the bottom.
 - `.filter()` narrows the same kind of thing; chaining looks inside it ([P24](#p24-filter-keeps-the-same-kind-chaining-looks-inside))
 - `hasText` matches part of the text, ignoring case ([P5](#p5-hastext-matches-substrings-ignoring-case))
 - Copy labels from the page, never from memory ([P19](#p19-copy-dropdown-labels-from-the-page))
+- Can see it, but the check can't? Test the locator with Pick locator; watch for case ([P28](#p28-you-can-see-it-but-the-locator-cant))
 - Make URL checks specific enough to tell pages apart ([P15](#p15-make-url-checks-specific-enough))
 
 **Waiting and timing**
@@ -51,9 +56,9 @@ Entries you've mastered live in the **[Archive](#archive)** at the bottom.
 - Every action and every `expect(locator)` needs `await`; an `async` value needs it inside `expect(...)` ([P1](#p1-missing-await))
 - Reading text doesn't wait: wait with an assertion first, then read ([P10](#p10-reading-text-doesnt-wait-wait-first-then-read))
 - Only wait for what you know will happen ([P20](#p20-only-wait-for-what-you-know-will-happen))
-- A wait must prove something **changed** ([F8](#f8-a-wait-must-prove-something-changed))
+- A wait must prove something **changed**; a prefilled value proves nothing ([F8](#f8-a-wait-must-prove-something-changed))
 - Listen before you act (`waitForResponse`), and filter by method ([P26](#p26-listen-for-the-real-request-not-the-browsers-preflight))
-- Check you arrived after every navigation, and that the content loaded, not just the URL ([F3](#f3-checking-the-url-isnt-the-same-as-the-page-has-loaded), [O5](#o5-a-navigation-method-may-check-that-it-arrived))
+- Check you arrived after every navigation, and that the content loaded, not just the URL; `goto()` doesn't check the content ([F3](#f3-checking-the-url-isnt-the-same-as-the-page-has-loaded), [O5](#o5-a-navigation-method-may-check-that-it-arrived))
 - A click can be lost; let the action check its own result ([F2](#f2-a-lost-click-the-page-wasnt-listening-yet))
 
 **Assertions**
@@ -67,7 +72,8 @@ Entries you've mastered live in the **[Archive](#archive)** at the bottom.
 
 **Forms and test data**
 
-- Forms that fill themselves: wait for every field you'll overwrite, use `!== undefined` ([P21](#p21-forms-that-fill-themselves))
+- Forms that fill themselves: let them fill, wait for their network response, don't type over them ([P21](#p21-forms-that-fill-themselves))
+- Changing a value? Check its starting value first ([F8](#f8-a-wait-must-prove-something-changed))
 - Field limits cut data silently; dates in data go stale ([P22](#p22-fields-with-a-maximum-length-cut-your-data-silently), [P23](#p23-dates-in-test-data-go-stale))
 - Don't rely on data someone else controls; use `newUser()` for stored data ([F5](#f5-dont-build-a-test-on-data-someone-else-controls))
 - Each test sets up what it needs; don't depend on an earlier test ([P14](#p14-tests-must-not-depend-on-what-an-earlier-part-left-behind))
@@ -94,11 +100,12 @@ Entries you've mastered live in the **[Archive](#archive)** at the bottom.
 - Retries are a safety net, not the fix ([F4](#f4-retries-are-a-safety-net-not-the-fix))
 - One slow feature: a longer timeout on that check; a slow site: `expect.timeout` in the config ([F6](#f6-one-slow-feature-a-longer-timeout-on-that-one-check))
 - Limit workers; fails only in full runs → look at the trace ([F7](#f7-parallel-tests-on-a-shared-site))
+- Long end-to-end tests: `test.slow()` ([F9](#f9-a-long-test-runs-out-of-time-as-a-whole))
 
 **Tooling**
 
 - `jsconfig.json` in every project; import paths are relative to the importing file ([S8](#s8-every-project-needs-jsconfigjson), [S1](#s1-import-paths--vs-))
-- `// @ts-check` warnings: add JSDoc, `Partial<>` or a `@typedef` ([S4](#s4--ts-check-warnings), [S7](#s7-optional-fields-partial-and-typedef))
+- `// @ts-check` warnings: add JSDoc, `Partial<>` or a `@typedef` that matches reality; checks go in the `if` itself ([S4](#s4--ts-check-warnings), [S7](#s7-optional-fields-partial-and-typedef))
 - Rename with F2 ([S5](#s5-rename-through-vs-code))
 
 ---
@@ -440,21 +447,29 @@ if (lookupReady) await expect(this.street).not.toBeEmpty(); // ✅ wait only whe
 
 #### P21. Forms that fill themselves
 
-An address lookup fills several fields, and not always all at once, so:
+**Symptom:** the value you typed gets replaced ("Received: Flatley Via"), or the next step fails because the form changed under you.
 
-- **Wait for every field you're about to overwrite.** If you wait only for the street, the city can be refilled *after* you've cleared it.
-- **Don't wait for a field the site doesn't reliably fill.** The lookup sometimes returns no state, so waiting for it times out. Fill it yourself, then **check** it:
+The Toolshop address lookup fills street, city and state after you type a house number. Waiting for "the street isn't empty" **wasn't enough**: a prefilled address passes that check before the lookup answers, and the page can rewrite the fields after you've typed. What finally worked:
+
+1. **Don't type over what the lookup fills.** The tests only need a valid address, so `ADDRESS` holds just country, postal code and house number, and the lookup does the rest (F6: keep tests away from features they aren't testing).
+2. **Wait for the lookup's network response**, then for the page to show **its** values:
 
 ```js
-if (lookupReady) {
-  await expect(this.street).not.toBeEmpty({ timeout: 15_000 });
-  await expect(this.city).not.toBeEmpty({ timeout: 15_000 });
+if (address.country && address.postalCode && address.houseNumber) {
+  const lookup = this.page.waitForResponse((r) => r.url().includes("/postcode-lookup"));
+  await this.houseNumber.fill("");                    // force a real change, even if it was prefilled
+  await this.houseNumber.fill(address.houseNumber);
+  await this.houseNumber.blur();                      // the "change" fires now, not when you click the next field
+  const data = await (await lookup).json();
+  if (data.street) await expect(this.street).toHaveValue(data.street);   // the page has used the answer
+  if (data.city) await expect(this.city).toHaveValue(data.city);
+  if (data.state) await expect(this.state).toHaveValue(data.state);
 }
-if (address.state !== undefined) await this.state.fill(address.state);
-if (address.state !== undefined) await expect(this.state).toHaveValue(address.state);   // a late lookup didn't overwrite it
 ```
 
-- **Use `!== undefined`, not `if (value)`, for fields you overwrite.** `if ("")` is false, so `city: ""` would be skipped and the looked-up city would stay.
+3. **When a test does override a field** (CK-03a's `city: ""`), use `!== undefined`, not `if (value)`, then **check** the value stuck with `toHaveValue`. `if ("")` is false, so `city: ""` would be skipped.
+
+- **`waitForResponse` times out?** The lookup never ran: the fields already held the same values, so nothing changed. That's what the `fill("")` line prevents.
 - **`clear()` doesn't fix a timing problem.** It's the same as `fill("")`.
 
 #### P22. Fields with a maximum length cut your data silently
@@ -499,6 +514,18 @@ await response;     // this attempt was really counted
 - **You need one field's box** (even an empty one): go up from the field to its parent, then down to the box:
   `this.cardHolderName.locator("..").locator(".alert-danger")`.
 - **An `id` attribute** (not `data-test`): `page.locator("#invoice-number")`. `getByTestId` only reads `data-test`.
+
+#### P28. You can see it, but the locator can't
+
+**Symptom:** the element is clearly on the screen (in the trace, or by hand), but the check times out.
+
+Then the **locator** is the problem, not the page. Test it on its own: in UI mode, use **Pick locator**, or type the locator into the **Locator** tab, and see what lights up. Nothing highlighted → compare the locator with the real attribute, letter by letter.
+
+The case that caught us: favorite cards have **lowercase** ids (`favorite-01mafv96…`), but the `ULID` pattern only allowed uppercase. Add the `"i"` flag (ignore case):
+
+```js
+this.cards = page.getByTestId(new RegExp(`^favorite-${ULID}$`, "i"));
+```
 
 ---
 
@@ -620,6 +647,32 @@ await expect(homePage.itemNames.filter({ hasText: "Combination Pliers" })).toBeH
 await expect(homePage.itemNames.filter({ hasText: "Slip Joint Pliers" })).toBeVisible();   // the one you'll open
 ```
 
+The same trap with forms: "the street isn't empty" passed **immediately** on checkout, because `customer2`'s saved address was already prefilled. The lookup hadn't answered yet. Wait for the lookup's own response instead ([P21](#p21-forms-that-fill-themselves)).
+
+When a test **changes** a value, first check it starts as something else. Otherwise the final check passes even if nothing was saved:
+
+```js
+await expect(profilePage.phone).toHaveValue(user.phone);   // setup: the starting value
+await profilePage.updatePhone("3456549876");
+await page.reload();
+await expect(profilePage.phone).toHaveValue("3456549876");   // really changed, really saved
+```
+
+#### F9. A long test runs out of time as a whole
+
+**Symptom:** `Test timeout of 30000ms exceeded`, on a step that normally works.
+
+Every test gets **30 seconds in total**, not per step. A long end-to-end test (register, search, cart, checkout, invoice) can run out on a slow day. Mark it as slow, which triples its limit:
+
+```js
+test("CK-07 End to end …", async ({ page }) => {
+  test.slow();
+  // …
+});
+```
+
+Only for the long tests: short ones keep 30 seconds, so a stuck one still fails quickly. And don't "fix" a slow **confirm** click by retrying it: a second click could place a second order.
+
 ---
 
 ### Page Objects
@@ -655,6 +708,10 @@ Don't create `new BasePage(page)` in tests. It exists only to be extended.
 #### O5. A navigation method may check that it arrived
 
 `loginAs`, `goToCheckout` and `openProduct` end with a URL check. That's setup, so it fails clearly at the right step. Everything else is checked in the tests, and each check lives in **one** place (not in both the method and the test).
+
+`goto()` checks that you **arrived** (URL, page title), and that the page's data has **loaded** if you'll type into it (`expect(this.firstName).not.toBeEmpty()` on the profile, where the fields start empty). It doesn't check the **content**: `expect(this.cards.first()).toBeVisible()` in `FavoritesPage.goto()` would fail for every user with an empty list, which is a valid state tests need to check.
+
+Likewise, don't keep page-wide locators for things that repeat (`page.getByTestId("delete")` when every card has one). Find them inside their card or row instead.
 
 #### O6. A method that tests the thing vs. one that sets it up
 
@@ -739,6 +796,21 @@ When **one** field is required and the rest are optional, `Partial` is too loose
  */
 /** @param {import('../data/payments.js').Payment} payment */
 ```
+
+**Make the typedef match reality.** A field that's always there (`newUser()` always sets `phone`) is **required**; a field that may be missing (`street`, filled by the lookup) gets `[brackets]`. If you mark an always-present field optional, the checker pushes you into `if (user.phone) await expect(…)`, and a check behind an `if` can be **skipped silently**.
+
+**The checker doesn't follow a condition stored in a variable** (for properties of an object):
+
+```js
+const lookupReady = address.country && address.postalCode && address.houseNumber;
+if (lookupReady) await this.houseNumber.fill(address.houseNumber);   // ❌ still "string | undefined"
+
+if (address.country && address.postalCode && address.houseNumber) {
+  await this.houseNumber.fill(address.houseNumber);                  // ✅ the checker sees the check
+}
+```
+
+An `async` helper's return type is a `Promise`: `@returns {Promise<import('../data/users.js').User>}`, and the test needs `await` to get the value.
 
 #### S8. Every project needs `jsconfig.json`
 

@@ -16,13 +16,14 @@ export default defineConfig({
     nav: [
       { text: "Home", link: "/" },
       {
-        text: "Locators",
+        text: "Playwright Basics",
         items: [
-          { text: "Built-in locators", link: "/locators/built-in" },
+          { text: "Built-in locators", link: "/basics/built-in" },
           {
             text: "Narrowing/Scoping",
-            link: "/locators/narrowing-and-scoping",
+            link: "/basics/narrowing-and-scoping",
           },
+          { text: "Assertions and Actions", link:"/basics/assertions-and-actions"}
         ],
       },
       { text: "POM rules", link: "/pom/claude-codepom" },
@@ -37,13 +38,14 @@ export default defineConfig({
     sidebar: {
       "/locators/": [
         {
-          text: "Locators",
+          text: "Playwright Basics",
           items: [
-            { text: "Built-in locators", link: "/locators/built-in" },
+            { text: "Built-in locators", link: "/basics/built-in" },
             {
               text: "Narrowing & Scoping",
-              link: "/locators/narrowing-and-scoping",
+              link: "/basics/narrowing-and-scoping",
             },
+            { text: "Assertions & Actions", link:'/basics/assertions-and-actions'}
           ],
         },
       ],

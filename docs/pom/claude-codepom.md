@@ -328,7 +328,7 @@ Use the **first** one on this list that works:
 | 5 | `getByAltText()` / `getByTitle()` | Images, icons with a tooltip |
 | 6 | `getByTestId()` | **Last resort only** |
 
-For examples of each, see [Built-in locators](../locators/built-in.md).
+For examples of each, see [Built-in locators](../basics/built-in.md).
 
 ### Always give `getByRole` a name
 
@@ -364,7 +364,7 @@ page.getByRole("region", { name: "Billing" }).getByRole("button", { name: "Edit"
 page.getByRole("row").filter({ hasText: "ada@example.com" });
 ```
 
-More on this in [Narrowing & Scoping](../locators/narrowing-and-scoping.md).
+More on this in [Narrowing & Scoping](../basics/narrowing-and-scoping.md).
 
 ## Part 4: The rules
 
