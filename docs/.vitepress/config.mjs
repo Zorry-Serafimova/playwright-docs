@@ -23,7 +23,10 @@ export default defineConfig({
             text: "Narrowing/Scoping",
             link: "/basics/narrowing-and-scoping",
           },
-          { text: "Assertions and Actions", link:"/basics/assertions-and-actions"}
+          {
+            text: "Assertions and Actions",
+            link: "/basics/assertions-and-actions",
+          },
         ],
       },
       { text: "POM rules", link: "/pom/claude-codepom" },
@@ -36,7 +39,7 @@ export default defineConfig({
     ],
 
     sidebar: {
-      "/locators/": [
+      "/basics/": [
         {
           text: "Playwright Basics",
           items: [
@@ -45,7 +48,10 @@ export default defineConfig({
               text: "Narrowing & Scoping",
               link: "/basics/narrowing-and-scoping",
             },
-            { text: "Assertions & Actions", link:'/basics/assertions-and-actions'}
+            {
+              text: "Assertions & Actions",
+              link: "/basics/assertions-and-actions",
+            },
           ],
         },
       ],
